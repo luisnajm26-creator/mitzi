@@ -1,4 +1,4 @@
-import { app, net } from 'electron'
+import { app, net, shell } from 'electron'
 import { spawn } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -14,7 +14,7 @@ const linux = process.platform === 'linux'
  * Descarga el instalador nuevo (Windows) o el paquete .deb (Ubuntu), comprueba su huella
  * SHA-256 contra el SHA256SUMS.txt publicado y lo instala: reemplaza la app y la vuelve a abrir.
  */
-export async function installUpdate(info: UpdateInfo, onProgress: (fraction: number) => void): Promise<'installing'> {
+export async function installUpdate(info: UpdateInfo, onProgress: (fraction: number) => void): Promise<'installing' | 'opened-installer'> {
   if (!app.isPackaged) throw new Error('Las actualizaciones solo se instalan en la app instalada, no en desarrollo.')
   // en Ubuntu solo se actualiza la que se instaló con el paquete (vive en /opt/Mitzi)
   if (linux && !process.execPath.startsWith('/opt/Mitzi/'))
@@ -57,11 +57,13 @@ export async function installUpdate(info: UpdateInfo, onProgress: (fraction: num
     throw new Error('La descarga no coincide con la huella publicada: no se instaló.')
   }
   if (linux) {
-    await installDeb(file)
-    // el paquete ya reemplazó los archivos en /opt/Mitzi: se abre la versión nueva
-    app.relaunch()
-    setTimeout(() => app.quit(), 300)
-    return 'installing'
+    const how = await installDeb(file)
+    if (how === 'installing') {
+      // el paquete ya reemplazó los archivos en /opt/Mitzi: se abre la versión nueva
+      app.relaunch()
+      setTimeout(() => app.quit(), 300)
+    }
+    return how
   }
   // el instalador de electron-builder: /S en silencio, --updated conserva accesos, --force-run la reabre
   spawn(file, ['/S', '--updated', '--force-run'], { detached: true, stdio: 'ignore' }).unref()
@@ -70,19 +72,46 @@ export async function installUpdate(info: UpdateInfo, onProgress: (fraction: num
 }
 
 /**
- * Instalar un .deb necesita permisos de administrador: pkexec muestra la ventana del sistema
- * que pide la contraseña (la misma de la Tienda de Ubuntu). Mitzi nunca ve la contraseña.
+ * Instalar un .deb necesita permisos de administrador. Primero con pkexec: la ventana del sistema
+ * pide la contraseña y Mitzi nunca la ve. Si pkexec no puede pedirla (por ejemplo, si el sistema
+ * no encuentra quién muestre esa ventana para Mitzi: sale con 127 sin mostrar nada), el paquete
+ * ya comprobado se deja en Descargas y se abre con el instalador de Ubuntu (App Center), que
+ * pide la contraseña por su cuenta; al terminar, se vuelve a abrir Mitzi a mano.
  */
-function installDeb(file: string) {
-  return new Promise<void>((resolve, reject) => {
-    const child = spawn('pkexec', ['dpkg', '-i', file], { stdio: 'ignore' })
-    child.on('error', () => reject(new Error('No se encontró pkexec para instalar el paquete. Descárgalo de GitHub e instálalo a mano.')))
-    child.on('exit', code => {
-      fs.rmSync(file, { force: true })
-      if (code === 0) resolve()
-      // 126: se cerró la ventana de la contraseña; 127: no se pudo autorizar
-      else if (code === 126 || code === 127) reject(new Error('No se instaló: hace falta tu contraseña para actualizar.'))
-      else reject(new Error(`No se pudo instalar el paquete (dpkg terminó con ${code}).`))
-    })
+async function installDeb(file: string): Promise<'installing' | 'opened-installer'> {
+  const result = await runPkexec(file)
+  if (result.code === 0) {
+    fs.rmSync(file, { force: true })
+    return 'installing'
+  }
+  // 126: cerraste la ventana de la contraseña
+  if (result.code === 126) {
+    fs.rmSync(file, { force: true })
+    throw new Error('No se instaló: cancelaste la ventana de la contraseña.')
+  }
+  // el motivo exacto queda en la consola (mitzi desde la terminal) para poder reportarlo
+  console.error(`pkexec no pudo instalar (${result.code}): ${result.stderr}`)
+  // dpkg sí corrió y falló: abrir el instalador no lo arreglaría
+  if (result.code !== 127 && result.code !== null) {
+    fs.rmSync(file, { force: true })
+    throw new Error(`No se pudo instalar el paquete (código ${result.code}): ${result.stderr || 'sin detalle'}`)
+  }
+  const target = path.join(app.getPath('downloads'), path.basename(file))
+  fs.copyFileSync(file, target)
+  fs.rmSync(file, { force: true })
+  const failure = await shell.openPath(target)
+  if (failure) throw new Error(`No se pudo pedir la contraseña. El paquete quedó en ${target}: ábrelo para instalarlo.`)
+  return 'opened-installer'
+}
+
+/** pkexec dpkg -i: el código de salida (null si pkexec no existe) y lo que escribió al fallar. */
+function runPkexec(file: string) {
+  return new Promise<{ code: number | null; stderr: string }>(resolve => {
+    // --disable-internal-agent: sin terminal no hay dónde pedirla por texto
+    const child = spawn('pkexec', ['--disable-internal-agent', 'dpkg', '-i', file], { stdio: ['ignore', 'ignore', 'pipe'] })
+    let stderr = ''
+    child.stderr.on('data', chunk => (stderr = (stderr + chunk).slice(-2000)))
+    child.on('error', () => resolve({ code: null, stderr: 'no se encontró pkexec' }))
+    child.on('exit', code => resolve({ code, stderr: stderr.trim() }))
   })
 }

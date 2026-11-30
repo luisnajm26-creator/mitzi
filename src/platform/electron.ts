@@ -9,6 +9,7 @@ export function createElectronPlatform(api: MitziNativeApi): Platform {
   return {
     kind: 'electron',
     os: api.os,
+    testUpdate: api.testUpdate,
     canManageFolders: true,
     getFolders: () => api.getFolders(),
     addFolder: () => api.addFolder(),

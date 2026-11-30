@@ -40,7 +40,9 @@ export interface Platform {
    * Descarga una versión nueva, comprueba su huella y la instala (PC y Android).
    * 'needs-permission': Android pidió permitir que Mitzi instale apps.
    */
-  installUpdate?(info: UpdateInfo, onProgress: (fraction: number) => void): Promise<'installing' | 'needs-permission'>
+  installUpdate?(info: UpdateInfo, onProgress: (fraction: number) => void): Promise<'installing' | 'needs-permission' | 'opened-installer'>
+  /** PC abierta con --probar-actualizacion: ofrece la última versión aunque ya la tengas. */
+  testUpdate?: boolean
   /** Abre el menú de compartir del sistema con una imagen (Android). */
   shareImage?(png: Blob, name: string): Promise<void>
   /** Guarda una imagen donde elija el usuario (PC). false si canceló. */

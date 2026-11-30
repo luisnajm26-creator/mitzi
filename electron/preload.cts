@@ -11,6 +11,8 @@ const listen = <T extends unknown[]>(channel: string, cb: (...args: T) => void) 
 
 const api: MitziNativeApi = {
   os: process.platform,
+  // main.ts lo pasa a la página como argumento adicional (el renderer no ve los argumentos de la app)
+  testUpdate: process.argv.includes('--mitzi-probar-actualizacion'),
   getFolders: () => ipcRenderer.invoke('library:get-folders'),
   addFolder: () => ipcRenderer.invoke('library:add-folder'),
   removeFolder: folder => ipcRenderer.invoke('library:remove-folder', folder),

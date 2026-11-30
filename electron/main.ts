@@ -107,6 +107,8 @@ function createWindow() {
       sandbox: true,
       nodeIntegration: false,
       spellcheck: false,
+      // `mitzi --probar-actualizacion`: ofrece reinstalar la última versión para probar el actualizador
+      additionalArguments: process.argv.includes('--probar-actualizacion') ? ['--mitzi-probar-actualizacion'] : [],
     },
   })
   win.once('ready-to-show', () => win?.show())

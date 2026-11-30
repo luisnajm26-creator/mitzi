@@ -41,7 +41,10 @@ export interface MitziNativeApi {
   toggleFullscreen(): Promise<boolean>
   onFullscreenChanged(cb: (fullscreen: boolean) => void): () => void
   keepAwake(on: boolean): Promise<void>
-  installUpdate(info: UpdateInfo): Promise<'installing'>
+  /** 'opened-installer': en Ubuntu se abrió el instalador del sistema con el paquete ya comprobado. */
+  installUpdate(info: UpdateInfo): Promise<'installing' | 'opened-installer'>
+  /** Abierta con --probar-actualizacion: ofrece la última versión aunque sea la misma, para probar. */
+  testUpdate: boolean
   onUpdateProgress(cb: (fraction: number) => void): () => void
   /** Guarda una imagen PNG donde elija el usuario. false si canceló. */
   saveImage(bytes: Uint8Array, name: string): Promise<boolean>

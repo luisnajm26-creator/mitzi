@@ -60,7 +60,8 @@ export async function checkForUpdate(force = false): Promise<UpdateInfo | null> 
     assets?: { name: string; browser_download_url: string }[]
   }
   const version = String(release.tag_name ?? '').replace(/^v/, '')
-  if (!isNewer(version, __MITZI_VERSION__)) {
+  // con --probar-actualizacion se ofrece también la misma versión (para probar el actualizador)
+  if (!isNewer(version, __MITZI_VERSION__) && !platform.testUpdate) {
     useUpdates.setState({ info: null })
     return null
   }
@@ -95,6 +96,11 @@ export async function installUpdate() {
     const result = await platform.installUpdate(info, fraction => useUpdates.setState({ progress: fraction }))
     if (result === 'needs-permission')
       useUpdates.setState({ progress: null, error: 'Permite que Mitzi instale apps (se abrió el ajuste) y vuelve a tocar «Actualizar».' })
+    if (result === 'opened-installer')
+      useUpdates.setState({
+        progress: null,
+        error: 'Se abrió el instalador de Ubuntu con la versión nueva: toca «Instalar», escribe tu contraseña y luego vuelve a abrir Mitzi.',
+      })
   } catch (e) {
     useUpdates.setState({ progress: null, error: e instanceof Error ? e.message : String(e) })
   }
