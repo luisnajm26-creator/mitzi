@@ -534,7 +534,11 @@ public class MitziLibraryPlugin extends Plugin {
             ByteArrayOutputStream raw = new ByteArrayOutputStream();
             byte[] buffer = new byte[65536];
             int n;
-            while ((n = in.read(buffer)) != -1) raw.write(buffer, 0, n);
+            while ((n = in.read(buffer)) != -1) {
+                raw.write(buffer, 0, n);
+                // quien responde podría mandar datos sin fin: mismo límite que el servidor
+                if (raw.size() > MAX_SYNC_BODY + 16384) throw new Exception("respuesta demasiado grande");
+            }
             byte[] all = raw.toByteArray();
             // los encabezados terminan en la primera línea vacía
             int split = -1;
@@ -683,12 +687,16 @@ public class MitziLibraryPlugin extends Plugin {
     /** Lee un POST (encabezados y cuerpo según Content-Length), espera a la página y responde. */
     private void handleSync(Socket accepted) {
         try (Socket socket = accepted) {
-            socket.setSoTimeout(30000);
+            socket.setSoTimeout(10000);
+            // tiempo total, no por byte (como headersTimeout y requestTimeout en la PC): quien manda
+            // un byte cada pocos segundos ya no ocupa uno de los 4 lugares por días
+            long start = System.currentTimeMillis();
             InputStream in = socket.getInputStream();
             ByteArrayOutputStream head = new ByteArrayOutputStream();
             int b;
             int newlines = 0;
             while ((b = in.read()) != -1) {
+                if (System.currentTimeMillis() - start > 10000) return;
                 head.write(b);
                 // los encabezados terminan en \r\n\r\n
                 newlines = (b == '\n') ? newlines + 1 : (b == '\r' ? newlines : 0);
@@ -721,6 +729,7 @@ public class MitziLibraryPlugin extends Plugin {
             byte[] body = new byte[length];
             int read = 0;
             while (read < length) {
+                if (System.currentTimeMillis() - start > 60000) return;
                 int n = in.read(body, read, length - read);
                 if (n < 0) return;
                 read += n;

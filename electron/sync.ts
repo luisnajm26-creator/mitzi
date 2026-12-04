@@ -217,7 +217,12 @@ export async function syncRequest(hosts: string[], port: number, body: string) {
           { host, port, path: PATH, method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }, timeout: 4000 },
           res => {
             const chunks: Buffer[] = []
-            res.on('data', (c: Buffer) => chunks.push(c))
+            let size = 0
+            res.on('data', (c: Buffer) => {
+              // quien responde podría mandar datos sin fin: mismo límite que el servidor
+              if ((size += c.length) > MAX_BODY) req.destroy(new Error('Respuesta demasiado grande'))
+              else chunks.push(c)
+            })
             res.on('end', () => {
               if (res.statusCode === 200) resolve(Buffer.concat(chunks).toString('utf8'))
               else if (res.statusCode === 403) reject(new Error('El código no coincide'))

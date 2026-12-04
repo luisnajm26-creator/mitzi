@@ -1,6 +1,7 @@
 import { db, type AnnotationRecord, type BookmarkRecord, type CollectionRecord, type DayPart, type ProgressRecord, type ReadingDay } from '../library/db'
 import { devicesOf, flushStats, totalsOf } from '../library/stats'
 import { deviceId, deviceName } from './device'
+import { mergeCollection, mergeDevices, newerThanMine } from './merge'
 
 /**
  * Lo que se sincroniza: todo lo que haces con tus libros, pero no los libros. Cada libro se
@@ -58,14 +59,6 @@ export async function takeSnapshot(): Promise<Snapshot> {
 
 const bookmarkTime = (b: BookmarkRecord) => b.updatedAt ?? b.createdAt
 
-/** Une dos versiones de una colección: el nombre del cambio más nuevo y, libro por libro, lo último que se hizo. */
-function mergeCollection(mine: CollectionRecord, theirs: CollectionRecord): CollectionRecord {
-  const newer = theirs.updatedAt > mine.updatedAt ? theirs : mine
-  const items = { ...mine.items }
-  for (const [id, item] of Object.entries(theirs.items)) if (!items[id] || item.at > items[id].at) items[id] = item
-  return { ...newer, items, createdAt: Math.min(mine.createdAt, theirs.createdAt) }
-}
-
 const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
@@ -77,22 +70,16 @@ export async function mergeSnapshot(remote: Snapshot): Promise<MergeResult> {
   const me = deviceId()
   await flushStats()
   await db.transaction('rw', [db.progress, db.annotations, db.bookmarks, db.collections, db.readingDays, db.books], async () => {
-    const progress = new Map((await db.progress.toArray()).map(p => [p.bookId, p]))
-    const changedProgress = remote.progress.filter(p => p.updatedAt > (progress.get(p.bookId)?.updatedAt ?? -1))
+    const changedProgress = newerThanMine(remote.progress, await db.progress.toArray(), p => p.bookId, p => p.updatedAt)
     await db.progress.bulkPut(changedProgress)
     result.progress = changedProgress.length
     result.progressIds = changedProgress.map(p => p.bookId)
 
-    const annotations = new Map((await db.annotations.toArray()).map(a => [a.id, a]))
-    const changedNotes = remote.annotations.filter(a => a.updatedAt > (annotations.get(a.id)?.updatedAt ?? -1))
+    const changedNotes = newerThanMine(remote.annotations, await db.annotations.toArray(), a => a.id, a => a.updatedAt)
     await db.annotations.bulkPut(changedNotes)
     result.annotations = changedNotes.length
 
-    const bookmarks = new Map((await db.bookmarks.toArray()).map(b => [b.id, b]))
-    const changedMarks = remote.bookmarks.filter(b => {
-      const local = bookmarks.get(b.id)
-      return !local || bookmarkTime(b) > bookmarkTime(local)
-    })
+    const changedMarks = newerThanMine(remote.bookmarks, await db.bookmarks.toArray(), b => b.id, bookmarkTime)
     await db.bookmarks.bulkPut(changedMarks)
     result.bookmarks = changedMarks.length
 
@@ -109,15 +96,8 @@ export async function mergeSnapshot(remote: Snapshot): Promise<MergeResult> {
     const days = new Map((await db.readingDays.toArray()).map(d => [d.day, d]))
     for (const theirs of remote.days) {
       const local = days.get(theirs.day)
-      const devices = { ...(local ? devicesOf(local, me) : {}) }
-      let changed = false
-      for (const [id, part] of Object.entries(theirs.devices)) {
-        if (part.minutes > (devices[id]?.minutes ?? -1)) {
-          devices[id] = part
-          changed = true
-        }
-      }
-      if (!changed) continue
+      const devices = mergeDevices(local ? devicesOf(local, me) : {}, theirs.devices)
+      if (!devices) continue
       await db.readingDays.put({ day: theirs.day, ...totalsOf(devices), devices })
       result.days++
     }

@@ -31,6 +31,7 @@ Se hizo con ayuda de Claude: el autor define la idea, el diseño y las pruebas. 
 | `npx electron scripts/capturas.mjs` | Capturas del README con los libros de `npm run demo` (con `npm run dev` abierto; `SOLO=pc` o `SOLO=telefono`). Se eligen a mano y se pasan a WebP en `docs/capturas/` |
 | `npx electron scripts/gif-hoja.mjs` | `docs/capturas/hoja.gif`: el libro abierto y la hoja que gira, grabados de la app (con `npm run dev` abierto) |
 | `node scripts/probar-rutas.mjs` | Después de `npm run build`: prueba el filtro de `mitzi://` y las direcciones del actualizador |
+| `node scripts/probar-union.mjs` | Prueba las reglas para unir datos al sincronizar (`src/sync/merge.ts`); correrlo al tocar la sincronización |
 
 `postinstall` copia los recursos de pdf.js a `public/pdfjs/` y la letra de títulos a `public/fonts/` (ambas carpetas ignoradas por git).
 
@@ -48,7 +49,7 @@ src/
   shelf/              Shelf (biblioteca), Shelf3D + textures + LightRig + carousel (three.js),
                       Explorer (buscador), AmbientBackground, Settings (Configuración y sus secciones: Folders,
                       Collections, SyncPanel, About), StatsPanel, UpdateToast
-  sync/               sincronizar por Wi-Fi: snapshot.ts (qué se manda y cómo se une), crypto.ts, session.ts, device.ts
+  sync/               sincronizar por Wi-Fi: snapshot.ts (qué se manda), merge.ts (reglas para unir), crypto.ts, session.ts, device.ts
   reader/             Reader.tsx (pantalla de lectura, gestos, barras, paneles), SearchPanel, pace.ts
                       (tiempo que falta), lookup.ts (definir/traducir), paperSound.ts (hojas grabadas de public/sounds, CC0)
     engines/          ReaderEngine: epubEngine (foliate-js), pdfEngine + pdfjs.ts, plates.ts (láminas),

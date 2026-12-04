@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { platform } from '../platform'
 import { syncLibrary } from '../library/scanner'
+import { flushStats } from '../library/stats'
 import { refreshLibrary } from '../library/store'
 import { Shelf } from '../shelf/Shelf'
 import { handleBack } from './back'
@@ -35,7 +36,8 @@ export function App() {
     const offLibrary = platform.onLibraryChanged(() => syncLibrary())
     // al volver a la app (p. ej. después de copiar libros) se revisan las carpetas
     const onVisible = () => {
-      if (document.visibilityState !== 'visible') return
+      // al irse (inicio, otra app, la bandeja) se guarda lo leído: Android puede cerrar Mitzi después
+      if (document.visibilityState !== 'visible') return void flushStats()
       syncLibrary()
       autoSync('volver')
     }

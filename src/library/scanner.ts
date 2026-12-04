@@ -104,12 +104,22 @@ async function syncOnce() {
   for (const [i, file] of todo.entries()) {
     let bookId = ERROR_ID
     let error: string | undefined
+    const job = importFile(file)
     try {
-      bookId = await withTimeout(importFile(file), FILE_TIMEOUT, file.name)
+      bookId = await withTimeout(job, FILE_TIMEOUT, file.name)
       present.set(bookId, file.path)
     } catch (e) {
       console.warn('No se pudo leer el libro', file.path, e)
       error = e instanceof Error ? e.message || e.name : String(e)
+      // el tiempo límite no detiene la lectura: si termina tarde, el libro queda bien
+      job
+        .then(async id => {
+          present.set(id, file.path)
+          await db.files.put({ path: file.path, size: file.size, mtime: file.mtime, bookId: id })
+          await db.books.update(id, { missing: false, path: file.path })
+          await refreshLibrary()
+        })
+        .catch(() => {})
     }
     await db.files.put({ path: file.path, size: file.size, mtime: file.mtime, bookId, ...(error ? { name: file.name, error } : {}) })
     useLibrary.setState({ scanning: { done: i + 1, total: todo.length } })

@@ -40,8 +40,9 @@ export function notePageTurn(bookId: string) {
   pending.hours[new Date(now).getHours()] += minutes
   // foliate avisa dos veces por cada cambio de página, casi juntas: cuenta una sola
   if (spent >= 400) pending.pages += 1
-  clearTimeout(flushTimer)
-  flushTimer = setTimeout(flushStats, 20_000)
+  // a lo sumo 20 s sin guardar, aunque se pase página seguido (antes cada página reiniciaba la
+  // cuenta y una hora de lectura podía perderse al cerrar la app)
+  flushTimer ??= setTimeout(flushStats, 20_000)
 }
 
 const emptyPart = (): DayPart => ({ minutes: 0, pages: 0, books: [] })
@@ -73,6 +74,7 @@ export function devicesOf(row: ReadingDay, owner: string): Record<string, DayPar
 
 export async function flushStats() {
   clearTimeout(flushTimer)
+  flushTimer = undefined
   if (!pending) return
   const add = pending
   pending = null
