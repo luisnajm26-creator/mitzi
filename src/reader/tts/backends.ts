@@ -11,6 +11,8 @@ export interface SpeakOptions {
   voice?: string | null
   lang?: string
   rate: number
+  /** La oración que sigue: las voces naturales piden su audio mientras suena esta */
+  next?: string
 }
 
 /** Voz del sistema: Web Speech en PC/navegador, motor de Android en el teléfono. */
@@ -146,29 +148,40 @@ class ServerSpeech {
   #audio: HTMLAudioElement | null = null
   #finish: (() => void) | null = null
   #request: AbortController | null = null
+  /** Audio de la oración siguiente, pedido mientras suena la actual */
+  #pre: { key: string; blob: Promise<Blob | null> } | null = null
 
   async voices() {
     const config = loadVoiceServer()
     return config ? serverVoices(config) : []
   }
 
+  #fetch(config: VoiceServerConfig, text: string, voice: string, rate: number, signal: AbortSignal) {
+    return fetch(`${config.url.replace(/\/$/, '')}/audio/speech`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: config.model, input: text, voice: voice.slice(SERVER_PREFIX.length), speed: rate, response_format: 'mp3' }),
+      signal,
+    }).then(res => (res.ok ? res.blob() : null))
+  }
+
   /** Devuelve false si el servidor no contestó (para leer esa oración con la voz del sistema). */
-  async speak(text: string, { voice, rate }: SpeakOptions): Promise<boolean> {
+  async speak(text: string, { voice, rate, next }: SpeakOptions): Promise<boolean> {
     const config = loadVoiceServer()
     if (!config || !voice) return false
     const request = new AbortController()
     this.#request = request
+    const key = (t: string) => `${voice}|${rate}|${t}`
+    const pre = this.#pre
+    this.#pre = null
     try {
-      const res = await fetch(`${config.url.replace(/\/$/, '')}/audio/speech`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: config.model, input: text, voice: voice.slice(SERVER_PREFIX.length), speed: rate, response_format: 'mp3' }),
-        signal: request.signal,
-      })
-      if (!res.ok) return false
-      const url = URL.createObjectURL(await res.blob())
+      const blob = await (pre?.key === key(text) ? pre.blob : this.#fetch(config, text, voice, rate, request.signal))
       // si se pausó mientras el servidor generaba el audio, no se reproduce
       if (request.signal.aborted) return true
+      if (!blob) return false
+      // así no hay silencio entre oraciones: el servidor genera la siguiente mientras suena esta
+      if (next) this.#pre = { key: key(next), blob: this.#fetch(config, next, voice, rate, request.signal).catch(() => null) }
+      const url = URL.createObjectURL(blob)
       await new Promise<void>(resolve => {
         const audio = new Audio(url)
         this.#audio = audio
@@ -189,6 +202,7 @@ class ServerSpeech {
   }
 
   stop() {
+    this.#pre = null
     this.#request?.abort()
     this.#audio?.pause()
     this.#finish?.()

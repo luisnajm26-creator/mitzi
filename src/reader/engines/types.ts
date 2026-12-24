@@ -93,6 +93,8 @@ export interface SpeechSegment {
 export interface SpeechSource {
   next(): Promise<SpeechSegment | null>
   prev(): Promise<SpeechSegment | null>
+  /** Texto de la oración que sigue, sin avanzar (para pedir su audio antes) */
+  peek?(): string | null
   stop(): void
 }
 

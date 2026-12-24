@@ -257,7 +257,7 @@ export class PdfEngine implements ReaderEngine {
       }
       return { text: queue.shift()!, lang }
     }
-    return { next, prev: next, stop() {} }
+    return { next, prev: next, peek: () => queue[0] ?? null, stop() {} }
   }
 
   setAnnotations(list: AnnotationRecord[], theme: ThemeColors) {

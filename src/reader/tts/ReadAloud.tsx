@@ -36,7 +36,7 @@ export function useReadAloud({ engine, lang, rate, voice }: Options) {
           return
         }
         r.current = seg
-        await backend?.speak(seg.text, { voice: opts.current.voice, lang: seg.lang ?? opts.current.lang, rate: opts.current.rate })
+        await backend?.speak(seg.text, { voice: opts.current.voice, lang: seg.lang ?? opts.current.lang, rate: opts.current.rate, next: r.source?.peek?.() ?? undefined })
         if (r.token !== token) return
         r.current = null
       }

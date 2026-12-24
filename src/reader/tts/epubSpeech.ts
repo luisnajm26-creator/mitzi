@@ -100,6 +100,8 @@ export async function createEpubSpeech(view: View, lang?: string): Promise<Speec
       }
       return next()
     },
+    // shortcut: solo dentro del párrafo (foliate no deja mirar el siguiente sin perder las marcas), al cambiar de párrafo queda la pausa
+    peek: () => segments[i]?.text ?? null,
     stop() {
       const win = doc?.defaultView as (Window & typeof globalThis) | null
       win?.CSS?.highlights?.delete(HIGHLIGHT)
