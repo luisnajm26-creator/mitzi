@@ -246,7 +246,7 @@ export function shareStats(data: StatsSummary, kind: ShareStats['kind'], goal: n
       best = Math.max(best, run)
     }
     if (finished > 0) facts.push({ value: `${finished}`, label: finished === 1 ? 'libro terminado' : 'libros terminados' })
-    if (best >= 2) facts.push({ value: `${best}`, label: 'días seguidos, mi mejor racha' })
+    if (best >= 2) facts.push({ value: `${best} días`, label: 'mi mejor racha' })
   } else if (data.streak >= 2) facts.push({ value: `${data.streak}`, label: 'días seguidos' })
   if (pages >= 10) facts.push({ value: `${pages}`, label: 'páginas' })
   if (finished > 0 && kind !== 'año') facts.push({ value: `${finished}`, label: finished === 1 ? 'libro terminado' : 'libros terminados' })
