@@ -1375,3 +1375,43 @@
   vertical-align: -3px;
   margin-right: 4px;
 }
+
+/* Para recordar: subrayados de otros días */
+.stats-quotes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.stats-quotes li {
+  padding: 8px 12px;
+  border-left: 3px solid var(--quote, rgb(255, 214, 90));
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.stats-quotes li[data-color='verde'] { --quote: rgb(120, 210, 130); }
+.stats-quotes li[data-color='azul'] { --quote: rgb(110, 170, 255); }
+.stats-quotes li[data-color='rosa'] { --quote: rgb(255, 130, 180); }
+.stats-quotes li[data-color='lila'] { --quote: rgb(180, 140, 255); }
+
+.stats-quotes q {
+  font-family: var(--title-font);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.stats-quotes p {
+  margin: 6px 0 0;
+  font-size: 13px;
+  opacity: 0.8;
+}
+
+.stats-quotes small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.6;
+}

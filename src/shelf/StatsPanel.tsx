@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useBackHandler } from '../app/back'
-import { db, type BookRecord } from '../library/db'
-import { flushStats } from '../library/stats'
+import { db, type AnnotationRecord, type BookRecord } from '../library/db'
+import { pickForDay } from '../library/review'
+import { dayKey, flushStats } from '../library/stats'
 import { calendar, favoriteTime, monthName, periodBars, summarize, type Bar, type Period, type StatsSummary } from '../library/statsSummary'
 import { formatMinutes } from '../reader/pace'
 import { useReaderSettings } from '../reader/comfort/settings'
@@ -203,14 +204,16 @@ export function StatsPanel({ onClose }: { onClose(): void }) {
   const [data, setData] = useState<StatsSummary | null>(null)
   const [period, setPeriod] = useState<Period>('semana')
   const [sharing, setSharing] = useState(false)
+  const [review, setReview] = useState<{ a: AnnotationRecord; book?: BookRecord }[]>([])
   const goal = useReaderSettings(s => s.global.dailyGoal)
   const update = useReaderSettings(s => s.update)
 
   useEffect(() => {
     ;(async () => {
       await flushStats()
-      const [rows, progress, books] = await Promise.all([db.readingDays.toArray(), db.progress.toArray(), db.books.toArray()])
+      const [rows, progress, books, notes] = await Promise.all([db.readingDays.toArray(), db.progress.toArray(), db.books.toArray(), db.annotations.toArray()])
       setData(summarize(rows, progress, books))
+      setReview(pickForDay(notes, dayKey()).map(a => ({ a, book: books.find(b => b.id === a.bookId) })))
     })()
   }, [])
 
@@ -275,6 +278,24 @@ export function StatsPanel({ onClose }: { onClose(): void }) {
             <span className="stats-sub">páginas por hora</span>
           </div>
         </div>
+
+        {review.length > 0 && (
+          <section className="stats-section">
+            <h3>Para recordar</h3>
+            <ul className="stats-quotes">
+              {review.map(({ a, book }) => (
+                <li key={a.id} data-color={a.color}>
+                  <q>{a.text}</q>
+                  {a.note && <p>{a.note}</p>}
+                  <small>
+                    {book?.title ?? 'Libro que ya no está'}
+                    {book?.author ? ` · ${book.author}` : ''}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section className="stats-section">
           <div className="stats-section-head">
