@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Section } from '../../ui/controls'
 import { downloadVoice, NEURAL_PREFIX, NEURAL_VOICES, NeuralSpeech, removeVoice, storedVoices } from './neural'
 
+const GROUPS = [
+  { lang: 'es', label: 'Español' },
+  { lang: 'en', label: 'Inglés' },
+]
+
 const SAMPLE: Record<string, string> = {
   es: 'Había una vez un faro que miraba el mar todas las noches, esperando un barco que nunca llegaba.',
   en: 'Once upon a time, a lighthouse watched the sea every night, waiting for a ship that never came.',
@@ -53,39 +58,44 @@ export function NeuralVoicesSection() {
         Voces que suenan casi humanas y leen sin internet. Cada una se descarga una vez; después elígela en la barra de lectura en voz
         alta.
       </p>
-      <ul className="neural-voices">
-        {NEURAL_VOICES.map(v => {
-          const state = busy[v.id]
-          const has = stored?.has(v.id)
-          return (
-            <li key={v.id}>
-              <span>
-                <strong>{v.name}</strong>
-                <small>
-                  {v.mb} MB · {v.license}
-                </small>
-                {typeof state === 'string' && <small className="neural-error">{state}</small>}
-              </span>
-              {typeof state === 'number' ? (
-                <span className="neural-progress" aria-label={`Descargando ${Math.round(state * 100)} %`}>
-                  {Math.round(state * 100)} %
-                </span>
-              ) : has ? (
-                <span className="neural-actions">
-                  <button onClick={() => listen(v.id, v.lang)} aria-pressed={playing === v.id}>
-                    {playing === v.id ? 'Detener' : 'Escuchar'}
-                  </button>
-                  <button onClick={() => remove(v.id)}>Quitar</button>
-                </span>
-              ) : (
-                <button onClick={() => download(v.id)} disabled={!stored}>
-                  Descargar
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      {GROUPS.map(group => (
+        <div key={group.lang}>
+          <h4 className="neural-group">{group.label}</h4>
+          <ul className="neural-voices">
+            {NEURAL_VOICES.filter(v => v.lang.startsWith(group.lang)).map(v => {
+              const state = busy[v.id]
+              const has = stored?.has(v.id)
+              return (
+                <li key={v.id}>
+                  <span>
+                    <strong>{v.name}</strong>
+                    <small>
+                      {v.mb} MB · {v.license}
+                    </small>
+                    {typeof state === 'string' && <small className="neural-error">{state}</small>}
+                  </span>
+                  {typeof state === 'number' ? (
+                    <span className="neural-progress" aria-label={`Descargando ${Math.round(state * 100)} %`}>
+                      {Math.round(state * 100)} %
+                    </span>
+                  ) : has ? (
+                    <span className="neural-actions">
+                      <button onClick={() => listen(v.id, v.lang)} aria-pressed={playing === v.id}>
+                        {playing === v.id ? 'Detener' : 'Escuchar'}
+                      </button>
+                      <button onClick={() => remove(v.id)}>Quitar</button>
+                    </span>
+                  ) : (
+                    <button onClick={() => download(v.id)} disabled={!stored}>
+                      Descargar
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
     </Section>
   )
 }

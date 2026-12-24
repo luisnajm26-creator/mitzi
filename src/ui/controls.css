@@ -308,3 +308,10 @@
   gap: 6px;
   flex: none;
 }
+
+.neural-group {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--r-muted);
+}

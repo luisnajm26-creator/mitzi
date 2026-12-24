@@ -128,5 +128,16 @@ es_ES-mls_10246-low y es_ES-mls_9972-low · Multilingual LibriSpeech (OpenSLR 94
   http://www.openslr.org/94/
 es_ES-carlfm-x_low · my-speech-datasets (carlfm01) · dominio público
 en_GB-alba-medium · Universidad de Edimburgo · CC BY 4.0 · https://datashare.ed.ac.uk/handle/10283/3270
+en_GB-vctk-medium · VCTK Corpus, Universidad de Edimburgo · CC BY 4.0 · https://datashare.ed.ac.uk/handle/10283/3443
+en_GB-aru-medium · ARU speech corpus, Universidad de Liverpool · CC BY 4.0
+en_GB-northern_english_male-medium y en_GB-southern_english_female-low · OpenSLR 83 · CC BY-SA 4.0
+  http://www.openslr.org/83/
+en_GB-cori, en_US-john, en_US-kristin y en_US-norman · grabaciones de LibriVox · dominio público
 en_US-ljspeech-medium · LJ Speech Dataset (Keith Ito) · dominio público
+en_US-joe-medium · NabuCasa voice-datasets · CC0
+en_US-kathleen-low · rhasspy dataset-voice-kathleen · CC0
+en_US-bryce-medium · dominio público
+en_US-libritts_r-medium · LibriTTS-R (OpenSLR 141) · CC BY 4.0
+en_US-arctic-medium · CMU ARCTIC, Carnegie Mellon University · licencia libre (uso, copia y distribución sin restricción)
+  http://www.festvox.org/cmu_arctic/
 Modelos entrenados por el proyecto Piper (rhasspy/piper-voices), copia de diffusionstudio/piper-voices.

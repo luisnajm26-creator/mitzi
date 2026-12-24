@@ -9,7 +9,14 @@ import type { SpeakOptions, SpeechVoice } from './backends'
  */
 export const NEURAL_PREFIX = 'neural:'
 
-/** Las voces que se ofrecen: en español e inglés, con licencias que permiten usarlas. */
+/**
+ * Las voces que se ofrecen: en español e inglés, con licencias que permiten usarlas para cualquier
+ * fin (dominio público, CC0, CC BY, CC BY-SA, Apache). Quedan fuera las de uso no comercial (hfc,
+ * ryan, semaine, l2arctic) y las de licencia sin aclarar (alan, amy, danny, kusal, jenny, lessac).
+ * Las de varias personas (vctk, libritts, arctic, aru) leen con la primera. Tampoco van las «high» de
+ * 114 MB o más (cori, ljspeech, libritts): en la PC tardaban 11 s en generar 6 s de audio, más lento
+ * que leer (claude-high sí va: es de tamaño medio).
+ */
 export const NEURAL_VOICES = [
   { id: 'es_MX-claude-high', name: 'Claude (México)', lang: 'es-MX', mb: 63, license: 'Apache 2.0' },
   { id: 'es_MX-ald-medium', name: 'Ald (México)', lang: 'es-MX', mb: 63, license: 'dominio público' },
@@ -20,7 +27,20 @@ export const NEURAL_VOICES = [
   { id: 'es_ES-mls_9972-low', name: 'MLS 9972 (España)', lang: 'es-ES', mb: 63, license: 'CC BY 4.0, Multilingual LibriSpeech' },
   { id: 'es_ES-carlfm-x_low', name: 'Carlfm (España)', lang: 'es-ES', mb: 28, license: 'dominio público' },
   { id: 'en_GB-alba-medium', name: 'Alba (Reino Unido)', lang: 'en-GB', mb: 63, license: 'CC BY 4.0, Universidad de Edimburgo' },
-  { id: 'en_US-ljspeech-medium', name: 'LJ (Estados Unidos)', lang: 'en-US', mb: 63, license: 'dominio público' },
+  { id: 'en_GB-cori-medium', name: 'Cori (Reino Unido)', lang: 'en-GB', mb: 64, license: 'dominio público, LibriVox' },
+  { id: 'en_GB-northern_english_male-medium', name: 'Hombre del norte (Reino Unido)', lang: 'en-GB', mb: 63, license: 'CC BY-SA 4.0, OpenSLR 83' },
+  { id: 'en_GB-southern_english_female-low', name: 'Mujer del sur (Reino Unido)', lang: 'en-GB', mb: 63, license: 'CC BY-SA 4.0, OpenSLR 83' },
+  { id: 'en_GB-aru-medium', name: 'ARU (Reino Unido)', lang: 'en-GB', mb: 77, license: 'CC BY 4.0, Universidad de Liverpool' },
+  { id: 'en_GB-vctk-medium', name: 'VCTK (Reino Unido)', lang: 'en-GB', mb: 77, license: 'CC BY 4.0, Universidad de Edimburgo' },
+  { id: 'en_US-ljspeech-medium', name: 'LJ (Estados Unidos)', lang: 'en-US', mb: 64, license: 'dominio público' },
+  { id: 'en_US-joe-medium', name: 'Joe (Estados Unidos)', lang: 'en-US', mb: 63, license: 'CC0' },
+  { id: 'en_US-kathleen-low', name: 'Kathleen (Estados Unidos)', lang: 'en-US', mb: 63, license: 'CC0' },
+  { id: 'en_US-bryce-medium', name: 'Bryce (Estados Unidos)', lang: 'en-US', mb: 64, license: 'dominio público' },
+  { id: 'en_US-john-medium', name: 'John (Estados Unidos)', lang: 'en-US', mb: 64, license: 'dominio público, LibriVox' },
+  { id: 'en_US-kristin-medium', name: 'Kristin (Estados Unidos)', lang: 'en-US', mb: 64, license: 'dominio público, LibriVox' },
+  { id: 'en_US-norman-medium', name: 'Norman (Estados Unidos)', lang: 'en-US', mb: 64, license: 'dominio público, LibriVox' },
+  { id: 'en_US-libritts_r-medium', name: 'LibriTTS-R (Estados Unidos)', lang: 'en-US', mb: 79, license: 'CC BY 4.0, OpenSLR 141' },
+  { id: 'en_US-arctic-medium', name: 'CMU Arctic (Estados Unidos)', lang: 'en-US', mb: 77, license: 'licencia libre de CMU' },
 ] as const
 
 const piper = () => import('@mintplex-labs/piper-tts-web')
