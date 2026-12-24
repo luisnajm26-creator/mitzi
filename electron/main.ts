@@ -155,6 +155,7 @@ function registerIpc() {
   ipcMain.handle('library:scan', () => library.scan())
   ipcMain.handle('library:read', (_e, file: string) => library.readBook(file))
   ipcMain.handle('library:import', (_e, files: string[]) => library.importFiles(files))
+  ipcMain.handle('library:gutenberg', (_e, id: number, title: string) => library.downloadGutenberg(id, String(title)))
   ipcMain.handle('window:toggle-fullscreen', () => {
     if (!win) return false
     const next = !win.isFullScreen()

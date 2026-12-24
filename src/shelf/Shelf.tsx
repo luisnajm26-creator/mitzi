@@ -14,6 +14,7 @@ import { addFolder, useFolders } from './Folders'
 import { useSyncClient } from '../sync/auto'
 import { UpdateToast } from './UpdateToast'
 import { StatsPanel } from './StatsPanel'
+import { Catalog } from './Catalog'
 import { useReaderSettings, effectiveTheme } from '../reader/comfort/settings'
 import { AmbientBackground } from './AmbientBackground'
 import { CLOSE_MS, createMotion, OPEN_MS, Shelf3D } from './Shelf3D'
@@ -45,6 +46,7 @@ export function Shelf({ active }: { active: boolean }) {
   const [settingsPage, setSettingsPage] = useState<SettingsPage | null>(null)
   const [pickingCollection, setPickingCollection] = useState(false)
   const [statsOpen, setStatsOpen] = useState(false)
+  const [catalogOpen, setCatalogOpen] = useState(false)
   const openBook = useApp(s => s.openBook)
   const motion = useMemo(createMotion, [])
   const [center, setCenter] = useState(0)
@@ -259,7 +261,7 @@ export function Shelf({ active }: { active: boolean }) {
         </>
       )}
 
-      {loaded && allBooks.length === 0 && !scanning && <EmptyState onFolders={() => setSettingsPage('carpetas')} />}
+      {loaded && allBooks.length === 0 && !scanning && <EmptyState onFolders={() => setSettingsPage('carpetas')} onCatalog={() => setCatalogOpen(true)} />}
       {scanning && (
         <div className="scan-toast">
           Leyendo libros… {scanning.done} / {scanning.total}
@@ -277,7 +279,8 @@ export function Shelf({ active }: { active: boolean }) {
       {statsOpen && <StatsPanel onClose={() => setStatsOpen(false)} />}
       {/* mientras se leen libros, arriba está ese aviso: este espera */}
       {!scanning && <UpdateToast />}
-      {explorerOpen && <Explorer onClose={() => setExplorerOpen(false)} onPick={pickBook} onShowGroup={showGroup} />}
+      {explorerOpen && <Explorer onClose={() => setExplorerOpen(false)} onPick={pickBook} onShowGroup={showGroup} onCatalog={() => setCatalogOpen(true)} />}
+      {catalogOpen && <Catalog onClose={() => setCatalogOpen(false)} />}
       <div
         className="shelf-curtain"
         data-on={opening}
@@ -308,7 +311,7 @@ function SyncNotice() {
   )
 }
 
-function EmptyState({ onFolders }: { onFolders(): void }) {
+function EmptyState({ onFolders, onCatalog }: { onFolders(): void; onCatalog(): void }) {
   const [folders] = useFolders()
   const folder = folders?.defaultFolder
   if (platform.kind === 'android')
@@ -323,6 +326,9 @@ function EmptyState({ onFolders }: { onFolders(): void }) {
         <div className="empty-actions">
           <button className="read-button" onClick={addFolder}>
             Elegir carpeta
+          </button>
+          <button className="ghost-button" onClick={onCatalog}>
+            Libros gratis
           </button>
         </div>
         <p className="hint">También puedes abrir un libro desde el gestor de archivos con «Abrir con Mitzi».</p>
@@ -348,6 +354,9 @@ function EmptyState({ onFolders }: { onFolders(): void }) {
             Usar otra carpeta
           </button>
         )}
+        <button className="ghost-button" onClick={onCatalog}>
+          Libros gratis
+        </button>
       </div>
       {platform.kind === 'electron' && <p className="hint">También puedes arrastrar libros a esta ventana.</p>}
     </div>

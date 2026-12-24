@@ -20,6 +20,7 @@ const api: MitziNativeApi = {
   scan: () => ipcRenderer.invoke('library:scan'),
   readBook: path => ipcRenderer.invoke('library:read', path),
   importFiles: paths => ipcRenderer.invoke('library:import', paths),
+  downloadGutenberg: (id, title) => ipcRenderer.invoke('library:gutenberg', id, title),
   pathForFile: file => webUtils.getPathForFile(file),
   onLibraryChanged: cb => listen('library:changed', cb),
   toggleFullscreen: () => ipcRenderer.invoke('window:toggle-fullscreen'),

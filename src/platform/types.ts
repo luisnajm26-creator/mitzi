@@ -34,6 +34,8 @@ export interface Platform {
   openExternal(url: string): void
   /** Un toque de vibración muy leve (Android; respeta la configuración del teléfono). */
   haptic?(): void
+  /** Descarga un libro de Project Gutenberg (por su número) a la biblioteca (PC y Android); devuelve el nombre del archivo. */
+  downloadGutenberg?(id: number, title: string): Promise<string>
   /** Ofrece el texto a las apps que saben procesarlo (Android). false si no hay ninguna. */
   lookupText?(text: string): Promise<boolean>
   /**

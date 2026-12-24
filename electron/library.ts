@@ -12,6 +12,17 @@ interface Config {
 }
 
 /** Carpetas de la biblioteca en PC: guardarlas, recorrerlas y vigilar cambios. */
+const MAX_DOWNLOAD = 200 * 1024 * 1024
+
+/** Título → nombre de archivo válido en Windows y Linux. */
+export const safeFileName = (title: string) =>
+  title
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80)
+    .replace(/[. ]+$/, '')
+
 export class LibraryService {
   #folders: string[] = []
   #watchers: fs.FSWatcher[] = []
@@ -94,6 +105,28 @@ export class LibraryService {
       count++
     }
     return count
+  }
+
+  /**
+   * Descarga un libro de Project Gutenberg a la carpeta principal. Solo llega su número: la
+   * dirección la arma Mitzi, así la página no puede pedir que se descargue otra cosa.
+   */
+  async downloadGutenberg(id: number, title: string) {
+    if (!Number.isInteger(id) || id <= 0 || id > 10_000_000) throw new Error('Libro no válido')
+    const res = await fetch(`https://www.gutenberg.org/ebooks/${id}.epub3.images`)
+    if (!res.ok) throw new Error(`Project Gutenberg respondió ${res.status}`)
+    const bytes = Buffer.from(await res.arrayBuffer())
+    if (bytes.length > MAX_DOWNLOAD) throw new Error('El libro es demasiado grande')
+    // un EPUB es un zip: empieza con «PK»
+    if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('La descarga no es un EPUB')
+    const name = safeFileName(title) || `gutenberg-${id}`
+    let target = path.join(this.defaultFolder, `${name}.epub`)
+    for (let i = 2; fs.existsSync(target); i++) target = path.join(this.defaultFolder, `${name} (${i}).epub`)
+    await fsp.mkdir(this.defaultFolder, { recursive: true })
+    await fsp.writeFile(target, bytes)
+    // si quitaste la carpeta principal de la biblioteca, vuelve para que el libro aparezca
+    if (!this.isInsideLibrary(target)) await this.addFolder(this.defaultFolder)
+    return path.basename(target)
   }
 
   dispose() {

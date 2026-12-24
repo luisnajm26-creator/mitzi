@@ -16,6 +16,7 @@ interface MitziLibraryPlugin {
   safeArea(): Promise<{ top?: number; right?: number; bottom?: number; left?: number }>
   shareImage(options: { data: string; name: string }): Promise<void>
   installUpdate(options: { url: string; sumsUrl: string; name: string }): Promise<{ status: 'installing' | 'needs-permission' }>
+  downloadGutenberg(options: { id: number; title: string }): Promise<{ name: string }>
   syncRequest(options: { hosts: string[]; port: number; body: string }): Promise<{ body: string }>
   syncDiscover(options: { port: number }): Promise<{ peers: { host: string; port: number; id: string }[] }>
   deviceLabel(): Promise<{ label: string }>
@@ -118,6 +119,7 @@ export function createAndroidPlatform(): Platform {
       })
       await Library.shareImage({ data, name })
     },
+    downloadGutenberg: async (id, title) => (await Library.downloadGutenberg({ id, title })).name,
     lookupText: text =>
       Library.processText({ text })
         .then(r => r.handled)

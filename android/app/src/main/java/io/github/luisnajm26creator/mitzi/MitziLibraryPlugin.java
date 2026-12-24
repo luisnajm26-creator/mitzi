@@ -996,6 +996,62 @@ public class MitziLibraryPlugin extends Plugin {
             .start();
     }
 
+    private static final long MAX_DOWNLOAD = 200L * 1024 * 1024;
+
+    /**
+     * Descarga un libro de Project Gutenberg a los libros importados de la app. Solo llega su
+     * número: la dirección la arma Mitzi, así la página no puede pedir que se descargue otra cosa.
+     */
+    @PluginMethod
+    public void downloadGutenberg(PluginCall call) {
+        int id = call.getInt("id", 0);
+        String title = call.getString("title", "");
+        if (id <= 0 || id > 10_000_000) {
+            call.reject("Libro no válido");
+            return;
+        }
+        new Thread(() -> {
+            File part = null;
+            try {
+                // título → nombre de archivo válido
+                String name = title.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "").replaceAll("\\s+", " ").trim();
+                if (name.length() > 80) name = name.substring(0, 80);
+                name = name.replaceAll("[. ]+$", "");
+                if (name.isEmpty()) name = "gutenberg-" + id;
+                File dir = importedDir(getContext());
+                if (!dir.exists()) dir.mkdirs();
+                File target = new File(dir, name + ".epub");
+                for (int i = 2; target.exists(); i++) target = new File(dir, name + " (" + i + ").epub");
+                part = new File(dir, target.getName() + ".parte");
+                HttpURLConnection con = (HttpURLConnection) new URL("https://www.gutenberg.org/ebooks/" + id + ".epub3.images").openConnection();
+                con.setInstanceFollowRedirects(true);
+                con.setConnectTimeout(15000);
+                con.setReadTimeout(30000);
+                if (con.getResponseCode() != 200) throw new Exception("Project Gutenberg respondió " + con.getResponseCode());
+                long total = 0;
+                try (InputStream in = con.getInputStream(); OutputStream os = new FileOutputStream(part)) {
+                    byte[] buffer = new byte[64 * 1024];
+                    int n;
+                    while ((n = in.read(buffer)) > 0) {
+                        // un EPUB es un zip: empieza con «PK»
+                        if (total == 0 && (n < 2 || buffer[0] != 'P' || buffer[1] != 'K')) throw new Exception("La descarga no es un EPUB");
+                        total += n;
+                        if (total > MAX_DOWNLOAD) throw new Exception("El libro es demasiado grande");
+                        os.write(buffer, 0, n);
+                    }
+                }
+                if (total == 0 || !part.renameTo(target)) throw new Exception("No se pudo guardar el libro");
+                JSObject ret = new JSObject();
+                ret.put("name", target.getName());
+                call.resolve(ret);
+            } catch (Exception e) {
+                if (part != null) part.delete();
+                call.reject(e.getMessage() != null ? e.getMessage() : "No se pudo descargar el libro");
+            }
+        })
+            .start();
+    }
+
     private static String readText(String address) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(address).openConnection();
         con.setInstanceFollowRedirects(true);

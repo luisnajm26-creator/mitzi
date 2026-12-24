@@ -36,6 +36,8 @@ export interface MitziNativeApi {
   scan(): Promise<BookFile[]>
   readBook(path: string): Promise<Uint8Array>
   importFiles(paths: string[]): Promise<number>
+  /** Descarga un libro de Project Gutenberg (por su número) a la carpeta principal; devuelve el nombre del archivo. */
+  downloadGutenberg(id: number, title: string): Promise<string>
   pathForFile(file: File): string
   onLibraryChanged(cb: () => void): () => void
   toggleFullscreen(): Promise<boolean>

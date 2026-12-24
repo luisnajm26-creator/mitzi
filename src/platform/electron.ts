@@ -25,6 +25,7 @@ export function createElectronPlatform(api: MitziNativeApi): Platform {
       const paths = files.map(f => api.pathForFile(f)).filter(Boolean)
       return paths.length ? api.importFiles(paths) : Promise.resolve(0)
     },
+    downloadGutenberg: (id, title) => api.downloadGutenberg(id, title),
     toggleFullscreen: () => api.toggleFullscreen(),
     onFullscreenChanged: cb => api.onFullscreenChanged(cb),
     keepAwake: on => api.keepAwake(on),

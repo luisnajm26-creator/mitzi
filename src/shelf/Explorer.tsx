@@ -127,10 +127,12 @@ interface Props {
   onPick(bookId: string): void
   /** Muestra solo una serie o un autor en el carrusel. */
   onShowGroup(filter: CarouselFilter): void
+  /** Abre el catálogo de libros gratis. */
+  onCatalog(): void
 }
 
 /** Explorar la biblioteca: buscar, filtrar y ver los libros agrupados por serie o autor. */
-export function Explorer({ onClose, onPick, onShowGroup }: Props) {
+export function Explorer({ onClose, onPick, onShowGroup, onCatalog }: Props) {
   const books = useLibrary(s => s.books)
   const progress = useLibrary(s => s.progress)
   const collections = useCollections(s => s.list)
@@ -192,6 +194,9 @@ export function Explorer({ onClose, onPick, onShowGroup }: Props) {
             </button>
           )}
         </div>
+        <button className="ghost-button small" onClick={onCatalog} title="Libros de dominio público de Project Gutenberg">
+          <Icon name="download" size={16} /> Libros gratis
+        </button>
         <button className="icon-button" onClick={onClose} aria-label="Cerrar">
           <Icon name="close" />
         </button>

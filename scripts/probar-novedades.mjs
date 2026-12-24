@@ -2,6 +2,7 @@
 // Uso: node scripts/probar-novedades.mjs   (Node 24 lee el TypeScript directo, sin compilar)
 import assert from 'node:assert/strict'
 import { cleanWord, pickForDay } from '../src/library/review.ts'
+import { bookIdOf, cleanTitle, searchUrl } from '../src/library/gutenberg.ts'
 
 // ---------- Para recordar ----------
 const DAY = 24 * 60 * 60_000
@@ -31,5 +32,15 @@ assert.equal(cleanWord('¡Melancolía,'), 'melancolía')
 assert.equal(cleanWord('«Pa\u00adla\u00adbra»'), 'palabra')
 assert.equal(cleanWord('  Nueva   York. '), 'nueva york')
 assert.equal(cleanWord('...'), '')
+
+// ---------- Libros gratis (Project Gutenberg) ----------
+assert.equal(cleanTitle('Don Quijote (Spanish)'), 'Don Quijote')
+assert.equal(cleanTitle('Entretiens / Interviews / Entrevistas (Spanish) (French)'), 'Entretiens / Interviews / Entrevistas')
+assert.equal(cleanTitle('Insolación y Morriña (Dos historias amorosas) (Spanish)'), 'Insolación y Morriña (Dos historias amorosas)')
+assert.equal(bookIdOf('https://www.gutenberg.org/ebooks/2000.opds'), 2000)
+assert.equal(bookIdOf('https://www.gutenberg.org/ebooks/authors/search.opds/?query=x'), null)
+assert.equal(searchUrl('', 'es'), 'https://www.gutenberg.org/ebooks/search.opds/?query=l.es')
+assert.equal(searchUrl('', 'todos'), 'https://www.gutenberg.org/ebooks/search.opds/?sort_order=downloads')
+assert.equal(searchUrl(' cervantes ', 'en', 26), 'https://www.gutenberg.org/ebooks/search.opds/?query=l.en+cervantes&start_index=26')
 
 console.log('Novedades: todo bien')
