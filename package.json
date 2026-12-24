@@ -18,6 +18,7 @@
     "demo": "node scripts/generar-libros-demo.mjs",
     "android": "node scripts/android.mjs",
     "llave": "node scripts/crear-llave.mjs",
+    "llave:firma": "node scripts/firma.mjs crear",
     "instalador": "npm run build && electron-builder --win --publish never",
     "linux": "npm run build && electron-builder --linux --publish never",
     "publicar": "node scripts/publicar.mjs"

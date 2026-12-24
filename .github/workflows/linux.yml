@@ -4,7 +4,8 @@
 # - Al subir cambios del código de la PC: lo arma, lo instala como lo haría un usuario y abre
 #   Mitzi con una pantalla virtual para comprobar que arranca (deja una captura).
 # - Al publicar una versión (npm run publicar -- --subir): además sube Mitzi-x.y.z.deb a esa
-#   versión y agrega su huella a SHA256SUMS.txt, que la app comprueba antes de actualizarse.
+#   versión, agrega su huella a SHA256SUMS.txt (que la app comprueba antes de actualizarse)
+#   y lo vuelve a firmar con el secreto MITZI_FIRMA, si existe (ver scripts/firma.mjs).
 # - A mano (Actions › Linux › Run workflow): con una etiqueta (v0.4.0) hace lo mismo para una
 #   versión que ya existe.
 name: Linux
@@ -82,6 +83,8 @@ jobs:
         if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          # la llave de firma del autor (npm run llave:firma › gh secret set MITZI_FIRMA)
+          MITZI_FIRMA: ${{ secrets.MITZI_FIRMA }}
         run: |
           deb=$(cd release && ls Mitzi-*.deb)
           # el paquete tiene que ser de la misma versión que la etiqueta
@@ -90,4 +93,13 @@ jobs:
           # se cambia (o se agrega) solo la línea del .deb; las del .exe y el .apk quedan igual
           { grep -v "  $deb\$" huellas/SHA256SUMS.txt || true; (cd release && sha256sum "$deb"); } > release/SHA256SUMS.txt
           cat release/SHA256SUMS.txt
-          gh release upload "$TAG" "release/$deb" release/SHA256SUMS.txt --clobber
+          # las huellas cambiaron: se vuelven a firmar. Si la app ya trae llave y aquí falta el
+          # secreto, se para (una versión sin firma válida no se instalaría)
+          sig=
+          if [ -n "$MITZI_FIRMA" ]; then
+            node scripts/firma.mjs firmar release/SHA256SUMS.txt
+            sig=release/SHA256SUMS.txt.sig
+          elif grep -q "UPDATE_PUBLIC_KEY = '.\+'" shared/update-key.ts; then
+            echo "Falta el secreto MITZI_FIRMA para firmar las huellas"; exit 1
+          fi
+          gh release upload "$TAG" "release/$deb" release/SHA256SUMS.txt $sig --clobber

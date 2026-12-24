@@ -3,6 +3,7 @@
 //   2. el APK firmado             release/Mitzi-x.y.z.apk
 //   3. SHA256SUMS.txt             la huella de cada archivo: la app la comprueba antes de
 //                                 instalar una actualización (si no coincide, no instala)
+//   4. SHA256SUMS.txt.sig         tu firma de esas huellas (si ya creaste la llave: npm run llave:firma)
 //
 // Uso:
 //   npm version patch          sube el número (patch = arreglos, minor = novedades, major = cambios grandes)
@@ -14,6 +15,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { keyProperties, root, version } from './entorno.mjs'
+import { publicKey, sign } from './firma.mjs'
 
 const run = cmd => execSync(cmd, { stdio: 'inherit', cwd: root })
 const v = version()
@@ -31,10 +33,16 @@ const files = [`Mitzi-Setup-${v}.exe`, `Mitzi-${v}.apk`]
 for (const f of files) if (!fs.existsSync(path.join(dir, f))) throw new Error(`No se generó ${f}`)
 const sums = files.map(f => `${crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, f))).digest('hex')}  ${f}`)
 fs.writeFileSync(path.join(dir, 'SHA256SUMS.txt'), sums.join('\n') + '\n')
+// con llave pública en la app, la versión tiene que ir firmada (si no, la app no la instalaría)
+const signed = !!publicKey()
+fs.rmSync(path.join(dir, 'SHA256SUMS.txt.sig'), { force: true })
+if (signed) sign(path.join(dir, 'SHA256SUMS.txt'))
+else console.log('\nAviso: todavía no tienes llave de firma (npm run llave:firma); la versión sale sin firmar.')
+const published = [...files, 'SHA256SUMS.txt', ...(signed ? ['SHA256SUMS.txt.sig'] : [])]
 
-console.log(`\nVersión ${v} lista en release/:\n  ${[...files, 'SHA256SUMS.txt'].join('\n  ')}\n`)
+console.log(`\nVersión ${v} lista en release/:\n  ${published.join('\n  ')}\n`)
 
-const assets = [...files, 'SHA256SUMS.txt'].map(f => `"release/${f}"`).join(' ')
+const assets = published.map(f => `"release/${f}"`).join(' ')
 // novedades escritas a mano (las muestra la app al avisar de la actualización); si no hay, las de GitHub
 const notes = path.join(root, 'docs', 'versiones', `${v}.md`)
 const notesArg = fs.existsSync(notes) ? `--notes-file "${path.relative(root, notes)}"` : '--generate-notes'

@@ -1,3 +1,5 @@
+import crypto from 'node:crypto'
+
 /**
  * ¿La dirección es un archivo de una versión publicada de este repositorio? Antes se comparaba
  * el texto con `startsWith`, y una dirección con `..` (o `%2e%2e`) empezaba bien pero, al
@@ -18,4 +20,16 @@ export function isReleaseFile(text: string, fileName: string) {
   if (url.protocol !== 'https:' || url.hostname !== 'github.com' || url.port || url.username || url.password) return false
   if (url.search || url.hash) return false
   return RELEASE_PATH.exec(url.pathname)?.[1] === fileName
+}
+
+/**
+ * ¿La firma (base64, ECDSA P-256 con SHA-256) de estos datos es de la llave del autor?
+ * La hace scripts/firma.mjs al publicar; la llave pública viene en shared/update-key.ts.
+ */
+export function signatureOk(data: Uint8Array, signature: string, publicKey: string) {
+  try {
+    return crypto.verify('sha256', data, { key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' }, Buffer.from(signature.trim(), 'base64'))
+  } catch {
+    return false
+  }
 }

@@ -5,7 +5,8 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import type { UpdateInfo } from '../shared/native-api.js'
-import { isReleaseFile } from './release.js'
+import { UPDATE_PUBLIC_KEY } from '../shared/update-key.js'
+import { isReleaseFile, signatureOk } from './release.js'
 
 
 const linux = process.platform === 'linux'
@@ -24,7 +25,18 @@ export async function installUpdate(info: UpdateInfo, onProgress: (fraction: num
   if (!pattern.test(info.name) || !isReleaseFile(info.url, info.name) || !isReleaseFile(info.sumsUrl, 'SHA256SUMS.txt'))
     throw new Error('Dirección de actualización no permitida.')
 
-  const sums = await (await net.fetch(info.sumsUrl)).text()
+  const sumsRes = await net.fetch(info.sumsUrl)
+  if (!sumsRes.ok) throw new Error(`No se pudieron leer las huellas de la versión (${sumsRes.status}).`)
+  const sumsBytes = new Uint8Array(await sumsRes.arrayBuffer())
+  // con llave del autor en la app, las huellas tienen que venir firmadas por él
+  if (UPDATE_PUBLIC_KEY) {
+    const sigUrl = `${info.sumsUrl}.sig`
+    if (!isReleaseFile(sigUrl, 'SHA256SUMS.txt.sig')) throw new Error('Dirección de actualización no permitida.')
+    const sigRes = await net.fetch(sigUrl)
+    if (!sigRes.ok || !signatureOk(sumsBytes, await sigRes.text(), UPDATE_PUBLIC_KEY))
+      throw new Error('La versión no trae una firma válida del autor: no se instaló.')
+  }
+  const sums = new TextDecoder().decode(sumsBytes)
   const expected = sums
     .split('\n')
     .map(line => line.trim().split(/\s+/))

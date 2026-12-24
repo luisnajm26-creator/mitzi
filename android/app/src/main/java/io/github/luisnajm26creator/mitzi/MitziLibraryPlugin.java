@@ -941,8 +941,15 @@ public class MitziLibraryPlugin extends Plugin {
         }
         new Thread(() -> {
             try {
+                byte[] sums = readBytes(sumsUrl);
+                // con llave del autor en la app, las huellas tienen que venir firmadas por él
+                if (!UpdateKey.PUBLIC_KEY.isEmpty()) {
+                    String sigUrl = sumsUrl + ".sig";
+                    if (!isReleaseFile(sigUrl, "SHA256SUMS.txt.sig") || !signatureOk(sums, new String(readBytes(sigUrl), StandardCharsets.UTF_8).trim()))
+                        throw new Exception("La versión no trae una firma válida del autor: no se instaló");
+                }
                 String expected = null;
-                for (String line : readText(sumsUrl).split("\n")) {
+                for (String line : new String(sums, StandardCharsets.UTF_8).split("\n")) {
                     String[] parts = line.trim().split("\\s+");
                     if (parts.length == 2 && parts[1].equals(name)) expected = parts[0].toLowerCase(Locale.ROOT);
                 }
@@ -1052,7 +1059,7 @@ public class MitziLibraryPlugin extends Plugin {
             .start();
     }
 
-    private static String readText(String address) throws Exception {
+    private static byte[] readBytes(String address) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(address).openConnection();
         con.setInstanceFollowRedirects(true);
         try (InputStream in = con.getInputStream()) {
@@ -1060,7 +1067,21 @@ public class MitziLibraryPlugin extends Plugin {
             byte[] buffer = new byte[8192];
             int n;
             while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
-            return out.toString("UTF-8");
+            return out.toByteArray();
+        }
+    }
+
+    /** ¿La firma (base64, ECDSA P-256 con SHA-256) es de la llave del autor? Ver scripts/firma.mjs. */
+    private static boolean signatureOk(byte[] data, String signature) {
+        try {
+            java.security.PublicKey key = java.security.KeyFactory.getInstance("EC")
+                .generatePublic(new java.security.spec.X509EncodedKeySpec(android.util.Base64.decode(UpdateKey.PUBLIC_KEY, android.util.Base64.DEFAULT)));
+            java.security.Signature verifier = java.security.Signature.getInstance("SHA256withECDSA");
+            verifier.initVerify(key);
+            verifier.update(data);
+            return verifier.verify(android.util.Base64.decode(signature, android.util.Base64.DEFAULT));
+        } catch (Exception e) {
+            return false;
         }
     }
 
