@@ -57,7 +57,8 @@ Llave de firma creada:
 Ahora:
   1. Haz un respaldo de la carpeta ${keyDir} (USB o tu nube), junto a la llave del APK.
   2. Dale la llave a GitHub Actions (firma el .deb de Ubuntu):
-       gh secret set MITZI_FIRMA < "${privateFile}"
+       gh secret set MITZI_FIRMA --body (Get-Content "${privateFile}" -Raw)     (PowerShell)
+       gh secret set MITZI_FIRMA < "${privateFile}"                            (Bash, en Ubuntu)
   3. Haz commit de shared/update-key.ts y UpdateKey.java (solo la parte pública).
 Desde la versión que lleve esa llave, Mitzi solo instala actualizaciones firmadas.
 `)

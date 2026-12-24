@@ -6,7 +6,7 @@ package io.github.luisnajm26creator.mitzi;
  * hay llave; con llave, una actualización sin firma válida no se instala.
  */
 final class UpdateKey {
-    static final String PUBLIC_KEY = "";
+    static final String PUBLIC_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEsiganjCgezfG1ngha0LVRfwkSyP/1eCFCxJzEPdx+FADqZSF90x64J+eOvbbfNvYn0OYv7mWptO11osefVrEkA==";
 
     private UpdateKey() {}
 }
