@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useBackHandler } from '../app/back'
-import { db, type AnnotationRecord, type BookRecord } from '../library/db'
+import { db, type AnnotationRecord, type BookRecord, type WordRecord } from '../library/db'
+import { removeWord } from '../library/words'
+import { lookup } from '../reader/lookup'
 import { pickForDay } from '../library/review'
 import { dayKey, flushStats } from '../library/stats'
 import { calendar, favoriteTime, monthName, periodBars, summarize, type Bar, type Period, type StatsSummary } from '../library/statsSummary'
@@ -205,15 +207,22 @@ export function StatsPanel({ onClose }: { onClose(): void }) {
   const [period, setPeriod] = useState<Period>('semana')
   const [sharing, setSharing] = useState(false)
   const [review, setReview] = useState<{ a: AnnotationRecord; book?: BookRecord }[]>([])
+  const [words, setWords] = useState<(WordRecord & { title?: string })[]>([])
   const goal = useReaderSettings(s => s.global.dailyGoal)
   const update = useReaderSettings(s => s.update)
 
   useEffect(() => {
     ;(async () => {
       await flushStats()
-      const [rows, progress, books, notes] = await Promise.all([db.readingDays.toArray(), db.progress.toArray(), db.books.toArray(), db.annotations.toArray()])
+      const [rows, progress, books, notes, vocab] = await Promise.all([db.readingDays.toArray(), db.progress.toArray(), db.books.toArray(), db.annotations.toArray(), db.words.toArray()])
       setData(summarize(rows, progress, books))
       setReview(pickForDay(notes, dayKey()).map(a => ({ a, book: books.find(b => b.id === a.bookId) })))
+      setWords(
+        vocab
+          .filter(w => !w.deleted)
+          .sort((a, b) => b.updatedAt - a.updatedAt)
+          .map(w => ({ ...w, title: books.find(b => b.id === w.bookId)?.title })),
+      )
     })()
   }, [])
 
@@ -336,6 +345,31 @@ export function StatsPanel({ onClose }: { onClose(): void }) {
             <h3>Cuándo lees</h3>
             {when && <p className="stats-period">Lees más {when}.</p>}
             <Hours hours={data.hours} />
+          </section>
+        )}
+
+        {words.length > 0 && (
+          <section className="stats-section">
+            <h3>Tu vocabulario · {words.length}</h3>
+            <ul className="stats-words">
+              {words.map(w => (
+                <li key={w.id}>
+                  <button className="stats-word" onClick={() => lookup(w.word, 'define')} title={`Definir · de ${w.title ?? 'un libro que ya no está'}`}>
+                    {w.word}
+                  </button>
+                  <button
+                    className="stats-word-remove"
+                    aria-label={`Quitar ${w.word}`}
+                    onClick={() => {
+                      removeWord(w.id)
+                      setWords(list => list.filter(x => x.id !== w.id))
+                    }}
+                  >
+                    <Icon name="close" size={12} />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
         )}
 

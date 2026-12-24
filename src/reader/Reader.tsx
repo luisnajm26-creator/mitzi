@@ -22,6 +22,7 @@ import { ShareSheet } from './share/ShareSheet'
 import { AnnotationPopover, NoteEditor, NotesPanel, SelectionMenu } from './annotations/Annotations'
 import type { AnnotationRecord, BookmarkRecord, HighlightColor } from '../library/db'
 import type { PointerInfo, TextSelection } from './engines/types'
+import { saveWord } from '../library/words'
 import './reader.css'
 
 /** Tiempo sin mover el ratón para esconder el cursor. */
@@ -787,6 +788,7 @@ export default function Reader({ bookId }: { bookId: string }) {
           theme={theme}
           onHighlight={c => highlight(c)}
           onNote={() => highlight('amarillo', true)}
+          onDefine={() => saveWord(bookId, selection.text)}
           onShare={
             book
               ? () => {

@@ -132,6 +132,25 @@ export interface CollectionRecord {
   deleted?: boolean
 }
 
+/** Palabra que buscaste con «Definir»: tu vocabulario. */
+export interface WordRecord {
+  /** bookId:palabra */
+  id: string
+  bookId: string
+  word: string
+  updatedAt: number
+  deleted?: boolean
+}
+
+/** Tu calificación (y reseña corta) de un libro. */
+export interface ReviewRecord {
+  bookId: string
+  /** de 1 a 5; 0 si se quitó */
+  stars: number
+  text?: string
+  updatedAt: number
+}
+
 export interface CoverRecord {
   id: string
   blob: Blob
@@ -146,6 +165,8 @@ class MitziDB extends Dexie {
   bookmarks!: Table<BookmarkRecord, string>
   readingDays!: Table<ReadingDay, string>
   collections!: Table<CollectionRecord, string>
+  words!: Table<WordRecord, string>
+  reviews!: Table<ReviewRecord, string>
 
   constructor() {
     super('mitzi')
@@ -191,6 +212,11 @@ class MitziDB extends Dexie {
     // colecciones propias
     this.version(6).stores({
       collections: 'id',
+    })
+    // vocabulario y calificaciones
+    this.version(7).stores({
+      words: 'id, bookId',
+      reviews: 'bookId',
     })
   }
 }

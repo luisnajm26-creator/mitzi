@@ -1,7 +1,7 @@
 // Prueba las funciones puras de las novedades (repaso, vocabulario, estantes, resumen del año).
 // Uso: node scripts/probar-novedades.mjs   (Node 24 lee el TypeScript directo, sin compilar)
 import assert from 'node:assert/strict'
-import { pickForDay } from '../src/library/review.ts'
+import { cleanWord, pickForDay } from '../src/library/review.ts'
 
 // ---------- Para recordar ----------
 const DAY = 24 * 60 * 60_000
@@ -25,5 +25,11 @@ assert.ok(!today.some(a => ['e', 'f', 'g'].includes(a.id)), 'sin recientes, borr
 assert.equal(pickForDay([note('x', 'l1', 0), note('y', 'l1', 0)], '2026-12-24', 3, now).length, 2)
 const days = new Set(Array.from({ length: 10 }, (_, i) => pickForDay(notes, `2026-12-${10 + i}`, 3, now).map(a => a.id).join()))
 assert.ok(days.size > 1, 'cambian con los días')
+
+// ---------- Vocabulario ----------
+assert.equal(cleanWord('¡Melancolía,'), 'melancolía')
+assert.equal(cleanWord('«Pa\u00adla\u00adbra»'), 'palabra')
+assert.equal(cleanWord('  Nueva   York. '), 'nueva york')
+assert.equal(cleanWord('...'), '')
 
 console.log('Novedades: todo bien')

@@ -161,6 +161,8 @@ export function describeResult(r: MergeResult) {
   add(r.bookmarks, 'marcador', 'marcadores')
   add(r.collections, 'colección', 'colecciones')
   add(r.days, 'día de lectura', 'días de lectura')
+  add(r.words, 'palabra', 'palabras')
+  add(r.reviews, 'calificación', 'calificaciones')
   if (!parts.length) return 'Ya estaban iguales.'
   const last = parts.pop()!
   // «Llegó 1 avance», «Llegaron 2 avances», «Llegaron 1 avance y 3 notas»

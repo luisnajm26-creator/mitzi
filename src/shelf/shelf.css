@@ -1415,3 +1415,46 @@
   font-size: 12px;
   opacity: 0.6;
 }
+
+/* Tu vocabulario: palabras que buscaste con «Definir» */
+.stats-words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.stats-words li {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stats-word,
+.stats-word-remove {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.stats-word {
+  padding: 5px 4px 5px 12px;
+  font-size: 14px;
+}
+
+.stats-word-remove {
+  display: grid;
+  place-items: center;
+  padding: 5px 9px 5px 4px;
+  opacity: 0.5;
+}
+
+.stats-word-remove:hover {
+  opacity: 1;
+}

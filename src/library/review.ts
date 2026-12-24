@@ -23,3 +23,12 @@ export function pickForDay(list: AnnotationRecord[], day: string, count = 3, now
   for (const a of pool) if (picked.length < count && !picked.includes(a)) picked.push(a)
   return picked
 }
+
+/** «¡Melancolía,» → «melancolía»: sin signos alrededor ni guiones suaves. */
+export function cleanWord(text: string) {
+  return text
+    .replace(/\u00ad/g, '')
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+}

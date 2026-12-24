@@ -1,4 +1,4 @@
-import { db, type AnnotationRecord, type BookmarkRecord, type CollectionRecord, type DayPart, type ProgressRecord, type ReadingDay } from '../library/db'
+import { db, type AnnotationRecord, type BookmarkRecord, type CollectionRecord, type DayPart, type ProgressRecord, type ReadingDay, type ReviewRecord, type WordRecord } from '../library/db'
 import { devicesOf, flushStats, totalsOf } from '../library/stats'
 import { deviceId, deviceName } from './device'
 import { mergeCollection, mergeDevices, newerThanMine } from './merge'
@@ -20,6 +20,9 @@ export interface Snapshot {
   days: (Omit<ReadingDay, 'devices'> & { devices: Record<string, DayPart> })[]
   /** cuándo se abrió cada libro por última vez (el orden del carrusel) */
   opened: Record<string, number>
+  /** desde la 0.4 (un equipo con una versión anterior no los manda) */
+  words?: WordRecord[]
+  reviews?: ReviewRecord[]
 }
 
 /** Cuántas cosas cambiaron en este dispositivo al sincronizar. */
@@ -31,18 +34,22 @@ export interface MergeResult {
   bookmarks: number
   collections: number
   days: number
+  words: number
+  reviews: number
 }
 
 export async function takeSnapshot(): Promise<Snapshot> {
   await flushStats()
   const me = deviceId()
-  const [progress, annotations, bookmarks, collections, days, books] = await Promise.all([
+  const [progress, annotations, bookmarks, collections, days, books, words, reviews] = await Promise.all([
     db.progress.toArray(),
     db.annotations.toArray(),
     db.bookmarks.toArray(),
     db.collections.toArray(),
     db.readingDays.toArray(),
     db.books.toArray(),
+    db.words.toArray(),
+    db.reviews.toArray(),
   ])
   return {
     v: 1,
@@ -54,6 +61,8 @@ export async function takeSnapshot(): Promise<Snapshot> {
     collections,
     days: days.map(d => ({ ...d, devices: devicesOf(d, me) })),
     opened: Object.fromEntries(books.filter(b => b.lastOpenedAt).map(b => [b.id, b.lastOpenedAt!])),
+    words,
+    reviews,
   }
 }
 
@@ -66,10 +75,10 @@ const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringif
  * del otro, los dos quedan iguales. Ante dos versiones de lo mismo gana la que se cambió al último.
  */
 export async function mergeSnapshot(remote: Snapshot): Promise<MergeResult> {
-  const result: MergeResult = { progress: 0, progressIds: [], annotations: 0, bookmarks: 0, collections: 0, days: 0 }
+  const result: MergeResult = { progress: 0, progressIds: [], annotations: 0, bookmarks: 0, collections: 0, days: 0, words: 0, reviews: 0 }
   const me = deviceId()
   await flushStats()
-  await db.transaction('rw', [db.progress, db.annotations, db.bookmarks, db.collections, db.readingDays, db.books], async () => {
+  await db.transaction('rw', [db.progress, db.annotations, db.bookmarks, db.collections, db.readingDays, db.books, db.words, db.reviews], async () => {
     const changedProgress = newerThanMine(remote.progress, await db.progress.toArray(), p => p.bookId, p => p.updatedAt)
     await db.progress.bulkPut(changedProgress)
     result.progress = changedProgress.length
@@ -82,6 +91,14 @@ export async function mergeSnapshot(remote: Snapshot): Promise<MergeResult> {
     const changedMarks = newerThanMine(remote.bookmarks, await db.bookmarks.toArray(), b => b.id, bookmarkTime)
     await db.bookmarks.bulkPut(changedMarks)
     result.bookmarks = changedMarks.length
+
+    const changedWords = newerThanMine(remote.words ?? [], await db.words.toArray(), w => w.id, w => w.updatedAt)
+    await db.words.bulkPut(changedWords)
+    result.words = changedWords.length
+
+    const changedReviews = newerThanMine(remote.reviews ?? [], await db.reviews.toArray(), r => r.bookId, r => r.updatedAt)
+    await db.reviews.bulkPut(changedReviews)
+    result.reviews = changedReviews.length
 
     const collections = new Map((await db.collections.toArray()).map(c => [c.id, c]))
     for (const theirs of remote.collections) {

@@ -59,10 +59,12 @@ interface SelectionMenuProps {
   onNote(): void
   /** compartir como imagen (tarjeta para redes) */
   onShare?(): void
+  /** al buscar una palabra: se guarda en el vocabulario */
+  onDefine?(): void
 }
 
 /** Aparece al seleccionar texto: subrayar en un color, agregar nota, copiar o compartir. */
-export function SelectionMenu({ rect, text, theme, onHighlight, onNote, onShare }: SelectionMenuProps) {
+export function SelectionMenu({ rect, text, theme, onHighlight, onNote, onShare, onDefine }: SelectionMenuProps) {
   // el ancho depende de cuántos botones hay (Definir solo con una o dos palabras): se mide
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
@@ -89,7 +91,11 @@ export function SelectionMenu({ rect, text, theme, onHighlight, onNote, onShare 
       </button>
       {/* una o dos palabras: buscar en el diccionario */}
       {text.trim().split(/\s+/).length <= 2 && (
-        <button className="float-action" onClick={() => lookup(text, 'define')} title="Definir">
+        <button className="float-action" onClick={() => {
+            onDefine?.()
+            lookup(text, 'define')
+          }}
+          title="Definir">
           <Icon name="book" size={19} />
         </button>
       )}

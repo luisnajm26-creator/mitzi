@@ -34,7 +34,7 @@ let lastTry = 0
 
 const changed = (o: SyncOutcome) => {
   const r = o.result
-  return r.progress + r.annotations + r.bookmarks + r.collections + r.days > 0
+  return r.progress + r.annotations + r.bookmarks + r.collections + r.days + r.words + r.reviews > 0
 }
 
 /** Un equipo: en su dirección de siempre y, si no responde, buscándolo en la red. */
