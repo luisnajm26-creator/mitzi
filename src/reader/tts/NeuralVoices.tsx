@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Section } from '../../ui/controls'
-import { downloadVoice, NEURAL_VOICES, removeVoice, storedVoices } from './neural'
+import { downloadVoice, NEURAL_PREFIX, NEURAL_VOICES, NeuralSpeech, removeVoice, storedVoices } from './neural'
+
+const SAMPLE: Record<string, string> = {
+  es: 'Había una vez un faro que miraba el mar todas las noches, esperando un barco que nunca llegaba.',
+  en: 'Once upon a time, a lighthouse watched the sea every night, waiting for a ship that never came.',
+}
 
 /**
  * Voces neuronales: se descargan una vez (de Hugging Face) y después leen sin internet, en la PC
@@ -9,6 +14,18 @@ import { downloadVoice, NEURAL_VOICES, removeVoice, storedVoices } from './neura
 export function NeuralVoicesSection() {
   const [stored, setStored] = useState<Set<string> | null>(null)
   const [busy, setBusy] = useState<Record<string, number | string>>({})
+  const [playing, setPlaying] = useState<string | null>(null)
+  const speech = useMemo(() => new NeuralSpeech(), [])
+  useEffect(() => () => speech.stop(), [speech])
+
+  /** Una frase de prueba para comparar las voces sin abrir un libro. */
+  const listen = async (id: string, lang: string) => {
+    speech.stop()
+    if (playing === id) return setPlaying(null)
+    setPlaying(id)
+    await speech.speak(SAMPLE[lang.slice(0, 2)] ?? SAMPLE.es, { voice: NEURAL_PREFIX + id, rate: 1 })
+    setPlaying(p => (p === id ? null : p))
+  }
 
   useEffect(() => {
     storedVoices().then(list => setStored(new Set(list)))
@@ -54,7 +71,12 @@ export function NeuralVoicesSection() {
                   {Math.round(state * 100)} %
                 </span>
               ) : has ? (
-                <button onClick={() => remove(v.id)}>Quitar</button>
+                <span className="neural-actions">
+                  <button onClick={() => listen(v.id, v.lang)} aria-pressed={playing === v.id}>
+                    {playing === v.id ? 'Detener' : 'Escuchar'}
+                  </button>
+                  <button onClick={() => remove(v.id)}>Quitar</button>
+                </span>
               ) : (
                 <button onClick={() => download(v.id)} disabled={!stored}>
                   Descargar

@@ -302,3 +302,9 @@
   font-variant-numeric: tabular-nums;
   color: var(--r-muted);
 }
+
+.neural-actions {
+  display: flex;
+  gap: 6px;
+  flex: none;
+}

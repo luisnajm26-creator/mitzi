@@ -5,6 +5,7 @@ Prueba en la PC y en «Mitzi Prueba» (`release/Mitzi-0.3.3-prueba.apk`), no en 
 | # | Haz esto | Debe pasar |
 |---|---|---|
 | 1 | Configuración › Voces neuronales › Descargar en «Ald (México)» | Avanza el porcentaje y queda «Quitar» (en la PC tardó unos 10 s) |
+| 1b | Toca «Escuchar» en una voz descargada; luego en otra | Lee una frase de prueba con esa voz (unos 2 s en empezar); «Detener» la corta. Sirve para comparar las 7 voces en español |
 | 2 | Abre un libro › Leer en voz alta › en el selector elige «Ald (México) · neuronal» y toca Leer | Lee con una voz casi humana y resalta cada oración. Dentro de un párrafo casi no hay silencio; al cambiar de párrafo, una pausa corta |
 | 3 | En el teléfono (Pura 70 Ultra y MatePad), lo mismo | Lee sin trabarse. **Anota cuánto tarda en empezar y si hay pausas largas entre oraciones**: es la prueba más importante, el teléfono genera la voz más lento que la PC |
 | 4 | Cambia la velocidad a 1.5× | Lee más rápido sin cambiar el tono |

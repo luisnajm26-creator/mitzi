@@ -124,6 +124,9 @@ es_MX-ald-medium · Ald Mexican Spanish speech dataset (rmcpantoja) · Unlicense
 es_ES-davefx-medium · NabuCasa voice-datasets · CC0
 es_ES-sharvard-medium · Sharvard corpus, Universidad de Edimburgo · CC BY 3.0
   https://datashare.ed.ac.uk/handle/10283/574
+es_ES-mls_10246-low y es_ES-mls_9972-low · Multilingual LibriSpeech (OpenSLR 94) · CC BY 4.0
+  http://www.openslr.org/94/
+es_ES-carlfm-x_low · my-speech-datasets (carlfm01) · dominio público
 en_GB-alba-medium · Universidad de Edimburgo · CC BY 4.0 · https://datashare.ed.ac.uk/handle/10283/3270
 en_US-ljspeech-medium · LJ Speech Dataset (Keith Ito) · dominio público
 Modelos entrenados por el proyecto Piper (rhasspy/piper-voices), copia de diffusionstudio/piper-voices.
