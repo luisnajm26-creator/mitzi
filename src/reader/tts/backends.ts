@@ -1,5 +1,6 @@
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { platform } from '../../platform'
+import { NEURAL_PREFIX, NeuralSpeech } from './neural'
 
 export interface SpeechVoice {
   id: string
@@ -209,34 +210,41 @@ class ServerSpeech {
   }
 }
 
-/** Las voces del sistema más las naturales del servidor (si hay uno configurado). */
+/** Las voces del sistema, las neuronales descargadas y las del servidor de voz (si hay uno). */
 class MixedSpeech implements SpeechBackend {
   #system: SpeechBackend | null
   #server = new ServerSpeech()
+  #neural = new NeuralSpeech()
 
   constructor(system: SpeechBackend | null) {
     this.#system = system
   }
 
   async voices() {
-    const [natural, system] = await Promise.all([this.#server.voices().catch(() => []), this.#system?.voices() ?? Promise.resolve([])])
-    return [...natural, ...system]
+    const [neural, natural, system] = await Promise.all([
+      this.#neural.voices().catch(() => []),
+      this.#server.voices().catch(() => []),
+      this.#system?.voices() ?? Promise.resolve([]),
+    ])
+    return [...neural, ...natural, ...system]
   }
 
   async speak(text: string, options: SpeakOptions) {
     // si el servidor se cerró, sigue la voz del sistema (si no, se saltaría oraciones sin leerlas)
     if (options.voice?.startsWith(SERVER_PREFIX) && (await this.#server.speak(text, options))) return
-    await this.#system?.speak(text, { ...options, voice: options.voice?.startsWith(SERVER_PREFIX) ? null : options.voice })
+    if (options.voice?.startsWith(NEURAL_PREFIX) && (await this.#neural.speak(text, options))) return
+    const own = options.voice?.startsWith(SERVER_PREFIX) || options.voice?.startsWith(NEURAL_PREFIX)
+    await this.#system?.speak(text, { ...options, voice: own ? null : options.voice })
   }
 
   stop() {
     this.#system?.stop()
     this.#server.stop()
+    this.#neural.stop()
   }
 }
 
-export function createSpeechBackend(): SpeechBackend | null {
-  if (platform.kind === 'android') return new AndroidSpeech()
-  // en la PC: voces del sistema y, si hay un servidor de voz configurado, las naturales
-  return new MixedSpeech('speechSynthesis' in window ? new WebSpeech() : null)
+export function createSpeechBackend(): SpeechBackend {
+  // las del sistema (motor de Android o de la PC) más las neuronales; el servidor de voz solo se configura en la PC
+  return new MixedSpeech(platform.kind === 'android' ? new AndroidSpeech() : 'speechSynthesis' in window ? new WebSpeech() : null)
 }

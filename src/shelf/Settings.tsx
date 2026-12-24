@@ -10,6 +10,7 @@ import { useCollections } from '../library/collections'
 import { DEFAULT_SETTINGS, useReaderSettings } from '../reader/comfort/settings'
 import { playPaperSound } from '../reader/paperSound'
 import { VoiceServerSection } from '../reader/tts/VoiceServer'
+import { NeuralVoicesSection } from '../reader/tts/NeuralVoices'
 import { Section, Toggle } from '../ui/controls'
 import { Icon, type IconName } from '../ui/Icon'
 import { AboutContent, UpdateCheck } from './About'
@@ -154,6 +155,8 @@ function Home({ go }: { go(page: SettingsPage): void }) {
           />
         </div>
       </Section>
+
+      <NeuralVoicesSection />
 
       {/* solo en la PC: el servidor de voz corre ahí, y Android bloquea las conexiones http sin cifrar */}
       {platform.kind !== 'android' && <VoiceServerSection />}

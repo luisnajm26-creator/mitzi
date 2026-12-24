@@ -18,7 +18,8 @@ export const CSP = [
   "font-src 'self' blob: data:",
   "media-src 'self' blob: data:",
   // GitHub: buscar actualizaciones; localhost: el servidor de voz en la misma PC
-  "connect-src 'self' blob: data: https://api.github.com https://www.gutenberg.org http://localhost:* http://127.0.0.1:*",
+  // Hugging Face: descargar las voces neuronales (los modelos se guardan y se usan sin internet)
+  "connect-src 'self' blob: data: https://api.github.com https://www.gutenberg.org https://huggingface.co https://*.hf.co http://localhost:* http://127.0.0.1:*",
   "worker-src 'self' blob:",
   "frame-src 'self' blob:",
   // nada de <object>/<embed> ni de cambiar la base de las direcciones desde un libro

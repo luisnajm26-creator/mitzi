@@ -62,7 +62,13 @@ export async function createEpubSpeech(view: View, lang?: string): Promise<Speec
   await init()
   if (!view.tts) return null
   const visible = view.lastLocation?.range
-  load(visible ? view.tts.from(visible) : view.tts.start())
+  let first: string | undefined
+  try {
+    first = visible ? view.tts.from(visible) : undefined
+  } catch {
+    // foliate falla si lo que se ve está después del último párrafo (última página del capítulo)
+  }
+  load(first ?? view.tts.start())
 
   const next = async () => {
     for (let guard = 0; guard < 1000; guard++) {

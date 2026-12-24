@@ -8,6 +8,7 @@ release/
 # Recursos de pdf.js copiados al instalar (scripts/copy-pdfjs-assets.mjs)
 public/pdfjs/
 public/fonts/
+public/voces/
 
 # Libros: Mitzi no distribuye libros, cada quien agrega los suyos
 libros-prueba/*
