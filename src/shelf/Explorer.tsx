@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { db, type BookRecord } from '../library/db'
-import { filterBooks, groupBooks, statusOf, useLibraryQuery, type CarouselFilter, type FormatFilter, type GroupBy, type SortBy, type StatusFilter } from '../library/query'
+import { filterBooks, groupBooks, smartShelves, statusOf, useLibraryQuery, type CarouselFilter, type FormatFilter, type GroupBy, type SortBy, type StatusFilter } from '../library/query'
 import { FORMAT_LABELS, type BookFormat } from '../library/formats'
 import { useLibrary } from '../library/store'
 import { useCollections } from '../library/collections'
@@ -100,7 +100,7 @@ const STATUS: { id: StatusFilter; label: string }[] = [
 const GROUPS: { value: GroupBy; label: string }[] = [
   { value: 'serie', label: 'Por serie' },
   { value: 'autor', label: 'Por autor' },
-  { value: 'coleccion', label: 'Por colección' },
+  { value: 'coleccion', label: 'Colecciones y estantes' },
   { value: 'ninguno', label: 'Sin agrupar' },
 ]
 
@@ -151,7 +151,15 @@ export function Explorer({ onClose, onPick, onShowGroup }: Props) {
     ]
   }, [books])
   const matches = useMemo(() => filterBooks(books, progress, query), [books, progress, query])
-  const groups = useMemo(() => groupBooks(matches, progress, query, collections), [matches, progress, query, collections])
+  // los de 4 o 5 estrellas, para el estante «Tus favoritos»
+  const [favorites, setFavorites] = useState(new Set<string>())
+  useEffect(() => {
+    db.reviews.toArray().then(list => setFavorites(new Set(list.filter(r => r.stars >= 4).map(r => r.bookId))))
+  }, [])
+  const groups = useMemo(
+    () => [...(query.group === 'coleccion' ? smartShelves(matches, progress, favorites) : []), ...groupBooks(matches, progress, query, collections)],
+    [matches, progress, query, collections, favorites],
+  )
   const counts = useMemo(() => {
     const c: Record<StatusFilter, number> = { todos: books.length, leyendo: 0, 'sin-empezar': 0, terminados: 0 }
     for (const b of books) c[statusOf(b, progress)]++
@@ -201,7 +209,7 @@ export function Explorer({ onClose, onPick, onShowGroup }: Props) {
       <div className="explorer-body">
         {groups.length === 0 && <p className="explorer-empty">No hay libros que coincidan con la búsqueda.</p>}
         {query.group === 'coleccion' && collections.length === 0 && (
-          <p className="explorer-empty">Todavía no tienes colecciones. En la biblioteca, toca el botón de colección junto a «Leer» para guardar un libro en una.</p>
+          <p className="explorer-empty">Todavía no tienes colecciones propias. En la biblioteca, toca el botón de colección junto a «Leer» para guardar un libro en una.</p>
         )}
         {groups.map(g => (
           <section key={g.key} className="explorer-group">
@@ -212,7 +220,7 @@ export function Explorer({ onClose, onPick, onShowGroup }: Props) {
                   {g.books.length} {g.books.length === 1 ? 'libro' : 'libros'}
                 </span>
                 {g.kind && (
-                  <button className="ghost-button small" onClick={() => onShowGroup({ kind: g.kind!, key: g.key, label: g.label })}>
+                  <button className="ghost-button small" onClick={() => onShowGroup({ kind: g.kind!, key: g.key, label: g.label, ids: g.kind === 'estante' ? g.books.map(b => b.id) : undefined })}>
                     Ver en el carrusel
                   </button>
                 )}

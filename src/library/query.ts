@@ -18,12 +18,14 @@ export interface LibraryQuery {
   sort: SortBy
 }
 
-/** Lo que se muestra en el carrusel: todo, o solo una serie, un autor o una colección. */
+/** Lo que se muestra en el carrusel: todo, o solo una serie, un autor, una colección o un estante. */
 export interface CarouselFilter {
-  kind: 'serie' | 'autor' | 'coleccion'
-  /** clave de la serie o del autor, o id de la colección */
+  kind: 'serie' | 'autor' | 'coleccion' | 'estante'
+  /** clave de la serie o del autor, o id de la colección o del estante */
   key: string
   label: string
+  /** estante: los libros que tenía al elegirlo */
+  ids?: string[]
 }
 
 interface QueryState {
@@ -132,9 +134,27 @@ export function groupBooks(books: BookRecord[], progress: Progress, q: LibraryQu
   return groups
 }
 
+const MONTH = 30 * 24 * 60 * 60_000
+
+/** Estantes que se llenan solos; van arriba al agrupar por colección. */
+export function smartShelves(books: BookRecord[], progress: Progress, favorites: Set<string>, now = Date.now()): BookGroup[] {
+  const recent = sortBooks(books, progress, 'recientes')
+  const shelves = [
+    { key: '~leyendo', label: 'Seguir leyendo', books: recent.filter(b => statusOf(b, progress) === 'leyendo') },
+    { key: '~nuevos', label: 'Agregados este mes', books: sortBooks(books, progress, 'agregados').filter(b => now - b.addedAt < MONTH) },
+    { key: '~favoritos', label: 'Tus favoritos', books: recent.filter(b => favorites.has(b.id)) },
+    { key: '~terminados', label: 'Terminados', books: recent.filter(b => statusOf(b, progress) === 'terminados') },
+  ]
+  return shelves.filter(s => s.books.length).map(s => ({ ...s, kind: 'estante' as const }))
+}
+
 /** Libros del carrusel según el filtro activo (una serie va en orden de tomos). */
 export function carouselBooks(books: BookRecord[], filter: CarouselFilter | null, collections: CollectionRecord[] = []) {
   if (!filter) return books
+  if (filter.kind === 'estante') {
+    const ids = new Set(filter.ids)
+    return books.filter(b => ids.has(b.id))
+  }
   if (filter.kind === 'serie') return books.filter(b => b.seriesKey === filter.key).sort(byVolume)
   if (filter.kind === 'coleccion') {
     const c = collections.find(c => c.id === filter.key)

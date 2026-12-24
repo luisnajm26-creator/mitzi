@@ -169,7 +169,7 @@ export function Shelf({ active }: { active: boolean }) {
               }}
               title="Ver todos los libros"
             >
-              {{ serie: 'Serie', autor: 'Autor', coleccion: 'Colección' }[carouselFilter.kind]}: {carouselFilter.label}
+              {{ serie: 'Serie', autor: 'Autor', coleccion: 'Colección', estante: 'Estante' }[carouselFilter.kind]}: {carouselFilter.label}
               <Icon name="close" size={14} />
             </button>
           )}
