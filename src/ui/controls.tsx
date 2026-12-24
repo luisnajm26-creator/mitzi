@@ -1,5 +1,25 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Icon } from './Icon'
 import './controls.css'
+
+/** De 1 a 5 estrellas; tocar la que ya está elegida la quita. Sin onChange solo se muestran. */
+export function Stars({ value, size = 22, onChange }: { value: number; size?: number; onChange?(stars: number): void }) {
+  return (
+    <span className="stars" role={onChange ? 'radiogroup' : 'img'} aria-label={onChange ? 'Calificación' : `${value} de 5 estrellas`}>
+      {[1, 2, 3, 4, 5].map(n =>
+        onChange ? (
+          <button key={n} role="radio" aria-checked={value === n} data-on={n <= value} onClick={() => onChange(n === value ? 0 : n)} aria-label={`${n} ${n === 1 ? 'estrella' : 'estrellas'}`}>
+            <Icon name="star" size={size} filled={n <= value} />
+          </button>
+        ) : (
+          <span key={n} data-on={n <= value}>
+            <Icon name="star" size={size} filled={n <= value} />
+          </span>
+        ),
+      )}
+    </span>
+  )
+}
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

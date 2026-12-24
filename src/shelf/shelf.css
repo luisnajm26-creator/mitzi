@@ -1458,3 +1458,9 @@
 .stats-word-remove:hover {
   opacity: 1;
 }
+
+.shelf-stars {
+  display: flex;
+  justify-content: center;
+  margin-top: 6px;
+}

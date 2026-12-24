@@ -225,3 +225,27 @@
 .voice-server-actions button:disabled {
   opacity: 0.5;
 }
+
+/* Estrellas de la calificación */
+.stars {
+  display: inline-flex;
+  gap: 2px;
+  color: rgb(255, 196, 70);
+}
+
+.stars > * {
+  display: grid;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.45;
+}
+
+.stars > [data-on='true'] {
+  opacity: 1;
+}
+
+.stars > button {
+  cursor: pointer;
+}

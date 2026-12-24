@@ -23,6 +23,8 @@ import { AnnotationPopover, NoteEditor, NotesPanel, SelectionMenu } from './anno
 import type { AnnotationRecord, BookmarkRecord, HighlightColor } from '../library/db'
 import type { PointerInfo, TextSelection } from './engines/types'
 import { saveWord } from '../library/words'
+import { useLibrary } from '../library/store'
+import { ReviewPrompt } from './ReviewPrompt'
 import './reader.css'
 
 /** Tiempo sin mover el ratón para esconder el cursor. */
@@ -60,6 +62,8 @@ export default function Reader({ bookId }: { bookId: string }) {
   const [bookmarks, setBookmarks] = useState<BookmarkRecord[]>([])
   const lastLocation = useRef<string | null>(null)
   const [goalDone, setGoalDone] = useState<number | null>(null)
+  const reviewed = useLibrary(s => !!s.reviews[bookId])
+  const [reviewClosed, setReviewClosed] = useState(false)
   /** este libro avanzó en otro equipo (llegó al sincronizar): se ofrece ir a esa página */
   const [elsewhere, setElsewhere] = useState<{ location: string; fraction: number } | null>(null)
   /** cuándo se guardó por última vez el avance desde aquí (para saber si el que llega es más nuevo) */
@@ -892,6 +896,7 @@ export default function Reader({ bookId }: { bookId: string }) {
           </button>
         </div>
       )}
+      {!reviewed && !reviewClosed && status === 'ready' && (loc?.fraction ?? 0) >= 0.98 && <ReviewPrompt bookId={bookId} onDone={() => setReviewClosed(true)} />}
       {goalDone !== null && (
         <div className="goal-toast" role="status">
           <Icon name="check" size={18} /> ¡Cumpliste tu meta de hoy! ({goalDone} min)

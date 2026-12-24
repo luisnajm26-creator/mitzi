@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useApp } from '../app/store'
 import { platform, isTouchDevice } from '../platform'
-import { useLibrary } from '../library/store'
+import { saveReview, useLibrary } from '../library/store'
+import { Stars } from '../ui/controls'
 import { db } from '../library/db'
 import { retryFailed } from '../library/scanner'
 import { useCollections } from '../library/collections'
@@ -32,6 +33,7 @@ export function Shelf({ active }: { active: boolean }) {
   /** libro que se eligió en el explorador: el carrusel lo busca cuando la lista se actualiza */
   const pendingPick = useRef<string | null>(null)
   const progress = useLibrary(s => s.progress)
+  const reviews = useLibrary(s => s.reviews)
   const loaded = useLibrary(s => s.loaded)
   // biblioteca vacía: no hay libro que esperar para quitar la pantalla de inicio
   useEffect(() => {
@@ -223,6 +225,12 @@ export function Shelf({ active }: { active: boolean }) {
               <span className="shelf-new">Sin empezar</span>
             )}
           </div>
+          {/* calificar: cuando ya lo terminaste (o si ya tenía estrellas) */}
+          {(!!reviews[book.id]?.stars || percent >= 98) && (
+            <div className="shelf-stars">
+              <Stars value={reviews[book.id]?.stars ?? 0} size={18} onChange={n => saveReview(book.id, n, reviews[book.id]?.text)} />
+            </div>
+          )}
           <div className="shelf-buttons">
             <button className="read-button" onClick={() => open(center)}>
               {p ? 'Continuar' : 'Leer'}

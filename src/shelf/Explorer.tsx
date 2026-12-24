@@ -151,11 +151,9 @@ export function Explorer({ onClose, onPick, onShowGroup }: Props) {
     ]
   }, [books])
   const matches = useMemo(() => filterBooks(books, progress, query), [books, progress, query])
+  const reviews = useLibrary(s => s.reviews)
   // los de 4 o 5 estrellas, para el estante «Tus favoritos»
-  const [favorites, setFavorites] = useState(new Set<string>())
-  useEffect(() => {
-    db.reviews.toArray().then(list => setFavorites(new Set(list.filter(r => r.stars >= 4).map(r => r.bookId))))
-  }, [])
+  const favorites = useMemo(() => new Set(Object.values(reviews).filter(r => r.stars >= 4).map(r => r.bookId)), [reviews])
   const groups = useMemo(
     () => [...(query.group === 'coleccion' ? smartShelves(matches, progress, favorites) : []), ...groupBooks(matches, progress, query, collections)],
     [matches, progress, query, collections, favorites],

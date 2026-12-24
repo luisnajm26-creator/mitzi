@@ -1303,3 +1303,39 @@
   color: var(--r-fg);
   background: transparent;
 }
+
+/* ¿Qué te pareció? (al terminar el libro) */
+.review-card {
+  position: absolute;
+  left: 50%;
+  bottom: max(90px, calc(var(--sa-bottom) + 80px));
+  z-index: 50;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border-radius: 18px;
+  color: var(--r-fg);
+  background: color-mix(in srgb, var(--r-surface) 96%, transparent);
+  border: 1px solid var(--r-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+.review-card textarea {
+  width: 100%;
+  resize: none;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--r-border);
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 14px;
+}
+
+.review-actions {
+  display: flex;
+  gap: 10px;
+}
