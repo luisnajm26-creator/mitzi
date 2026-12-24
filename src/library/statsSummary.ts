@@ -166,7 +166,7 @@ export const monthName = (m: number) => MONTHS[m]
 
 /** Lo que va en la tarjeta para compartir: solo los números que lucen (sin racha de 1 día, sin «0 terminados»). */
 export interface ShareStats {
-  kind: 'semana' | 'mes'
+  kind: 'semana' | 'mes' | 'año'
   /** «Mi semana en Mitzi» */
   heading: string
   /** «23 – 29 de octubre» u «octubre de 2026» */
@@ -175,7 +175,7 @@ export interface ShareStats {
   /** promedio por día en el periodo */
   perDay: number
   goal: number
-  /** semana: una barra por día */
+  /** semana: una barra por día; año: una por mes */
   bars: Bar[]
   /** mes: un cuadro por día, empezando en lunes (null = hueco antes del día 1) */
   calendar: ({ day: number; minutes: number; future: boolean } | null)[]
@@ -183,8 +183,7 @@ export interface ShareStats {
   topBook: { book: BookRecord; minutes: number } | null
 }
 
-export function shareStats(data: StatsSummary, kind: 'semana' | 'mes', goal: number): ShareStats {
-  const today = new Date()
+export function shareStats(data: StatsSummary, kind: ShareStats['kind'], goal: number, today = new Date()): ShareStats {
   let keys: string[] = []
   let range = ''
   let bars: Bar[] = []
@@ -202,6 +201,15 @@ export function shareStats(data: StatsSummary, kind: 'semana' | 'mes', goal: num
       from.getMonth() === today.getMonth()
         ? `${from.getDate()} – ${today.getDate()} de ${MONTHS_LONG[today.getMonth()]}`
         : `${from.getDate()} de ${MONTHS_LONG[from.getMonth()]} – ${today.getDate()} de ${MONTHS_LONG[today.getMonth()]}`
+  } else if (kind === 'año') {
+    // la primera semana de enero todavía se comparte el año que terminó
+    const year = today.getMonth() === 0 && today.getDate() <= 7 ? today.getFullYear() - 1 : today.getFullYear()
+    bars = MONTHS.map(m => ({ label: m[0].toUpperCase(), detail: `${m} ${year}`, minutes: 0, current: false }))
+    for (const d = new Date(year, 0, 1); d <= today && d.getFullYear() === year; d.setDate(d.getDate() + 1)) {
+      keys.push(dayKey(d))
+      bars[d.getMonth()].minutes += minutesOn(data.days, d)
+    }
+    range = String(year)
   } else {
     // en los primeros días del mes todavía no hay mucho que mostrar: va el mes anterior
     const month = today.getDate() <= 3 ? new Date(today.getFullYear(), today.getMonth() - 1, 1) : new Date(today.getFullYear(), today.getMonth(), 1)
@@ -223,19 +231,31 @@ export function shareStats(data: StatsSummary, kind: 'semana' | 'mes', goal: num
   for (const r of rows) for (const [id, m] of Object.entries(r.byBook ?? {})) perBook.set(id, (perBook.get(id) ?? 0) + m)
   const top = [...perBook].sort((a, b) => b[1] - a[1])[0]
   const first = new Date(keys[0] + 'T00:00')
-  const finished = data.finished.filter(f => f.at >= first.getTime()).length
+  const end = new Date(keys[keys.length - 1] + 'T00:00')
+  end.setDate(end.getDate() + 1)
+  const finished = data.finished.filter(f => f.at >= first.getTime() && f.at < end.getTime()).length
 
   const facts: ShareStats['facts'] = []
-  facts.push({ value: `${daysRead} de ${keys.length}`, label: daysRead === 1 ? 'día leyendo' : 'días leyendo' })
-  if (data.streak >= 2) facts.push({ value: `${data.streak}`, label: 'días seguidos' })
+  facts.push({ value: kind === 'año' ? `${daysRead}` : `${daysRead} de ${keys.length}`, label: daysRead === 1 ? 'día leyendo' : 'días leyendo' })
+  if (kind === 'año') {
+    // la racha más larga dentro del año (la de siempre puede ser de otro año)
+    let run = 0
+    let best = 0
+    for (const k of keys) {
+      run = (data.days.get(k)?.minutes ?? 0) >= 1 ? run + 1 : 0
+      best = Math.max(best, run)
+    }
+    if (finished > 0) facts.push({ value: `${finished}`, label: finished === 1 ? 'libro terminado' : 'libros terminados' })
+    if (best >= 2) facts.push({ value: `${best}`, label: 'días seguidos, mi mejor racha' })
+  } else if (data.streak >= 2) facts.push({ value: `${data.streak}`, label: 'días seguidos' })
   if (pages >= 10) facts.push({ value: `${pages}`, label: 'páginas' })
-  if (finished > 0) facts.push({ value: `${finished}`, label: finished === 1 ? 'libro terminado' : 'libros terminados' })
+  if (finished > 0 && kind !== 'año') facts.push({ value: `${finished}`, label: finished === 1 ? 'libro terminado' : 'libros terminados' })
   const when = favoriteTime(sumHours(rows))
   if (facts.length < 4 && when) facts.push({ value: when[0].toUpperCase() + when.slice(1), label: 'es cuando más leo' })
 
   return {
     kind,
-    heading: kind === 'semana' ? 'Mi semana en Mitzi' : 'Mi mes en Mitzi',
+    heading: { semana: 'Mi semana en Mitzi', mes: 'Mi mes en Mitzi', año: 'Mi año en Mitzi' }[kind],
     range,
     totalMinutes,
     perDay: keys.length ? totalMinutes / keys.length : 0,

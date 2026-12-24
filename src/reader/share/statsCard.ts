@@ -80,22 +80,24 @@ export async function renderStatsCard(input: StatsCardInput): Promise<HTMLCanvas
   ctx.fillText(s.perDay >= 1 ? `leyendo · ${formatMinutes(s.perDay)} al día` : 'leyendo', pad, y)
   y += story ? 110 : 66
 
-  // la gráfica
-  if (s.kind === 'semana') {
+  // la gráfica: barras por día (semana) o por mes (año)
+  if (s.kind !== 'mes') {
+    const n = s.bars.length
     const chartH = story ? 400 : 210
     const labelH = story ? 56 : 44
-    const gap = story ? 26 : 22
-    const barW = (innerW - gap * 6) / 7
+    const gap = (story ? 26 : 22) * (7 / Math.max(7, n))
+    const barW = (innerW - gap * (n - 1)) / n
+    const radius = n > 7 ? 8 : 14
     const peak = Math.max(s.goal, ...s.bars.map(b => b.minutes), 1)
     const base = y + chartH
     s.bars.forEach((b, i) => {
       const x = pad + i * (barW + gap)
       ctx.fillStyle = mix(c.bgBottom, c.text, 0.08)
-      roundRect(ctx, x, y, barW, chartH, 14)
+      roundRect(ctx, x, y, barW, chartH, radius)
       if (b.minutes >= 0.5) {
-        const h = Math.max(14, (b.minutes / peak) * chartH)
+        const h = Math.max(radius, (b.minutes / peak) * chartH)
         ctx.fillStyle = b.current ? c.accent : mix(c.accent, c.bgBottom, 0.25)
-        roundRect(ctx, x, base - h, barW, h, 14)
+        roundRect(ctx, x, base - h, barW, h, radius)
       }
       ctx.fillStyle = b.current ? c.text : c.muted
       ctx.font = `${b.current ? 700 : 400} ${story ? 32 : 26}px ${family}`
@@ -103,8 +105,8 @@ export async function renderStatsCard(input: StatsCardInput): Promise<HTMLCanvas
       ctx.fillText(b.label, x + barW / 2, base + (story ? 18 : 12))
       ctx.textAlign = 'left'
     })
-    // la meta: una línea punteada
-    if (s.goal > 0) {
+    // la meta: una línea punteada (en el año las barras son meses: no aplica)
+    if (s.goal > 0 && s.kind === 'semana') {
       ctx.strokeStyle = mix(c.text, c.bgBottom, 0.45)
       ctx.lineWidth = 3
       ctx.setLineDash([12, 10])
@@ -164,7 +166,7 @@ export async function renderStatsCard(input: StatsCardInput): Promise<HTMLCanvas
   }
 
   // datos: en la historia, dos columnas; en la cuadrada de la semana, una fila
-  if (story || s.kind === 'semana') {
+  if (story || s.kind !== 'mes') {
     // en el mes, el calendario ocupa mucho: con libro más leído van solo dos datos
     const facts = story ? (s.kind === 'mes' && s.topBook ? s.facts.slice(0, 2) : s.facts) : s.facts.slice(0, 3)
     const perRow = story ? 2 : facts.length

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { db } from '../library/db'
 import { decodeImage } from '../library/metadata'
 import type { Palette } from '../library/palette'
-import { shareStats, type StatsSummary } from '../library/statsSummary'
+import { shareStats, type ShareStats, type StatsSummary } from '../library/statsSummary'
 import { effectiveSettings, effectiveTheme, useReaderSettings } from '../reader/comfort/settings'
 import { ShareShell } from '../reader/share/ShareShell'
 import { renderStatsCard } from '../reader/share/statsCard'
@@ -10,9 +10,14 @@ import { renderStatsCard } from '../reader/share/statsCard'
 /** Lavanda de Mitzi, para cuando no hay un libro más leído del que tomar colores. */
 const MITZI_PALETTE: Palette = { primary: '#9d84e8', secondary: '#e8b884', dark: '#2a2140', light: '#efe6ff' }
 
-/** Compartir «Tu lectura» como imagen: la semana o el mes, con los diseños de las citas. */
+/** De mediados de diciembre a la primera semana de enero se ofrece primero «Mi año». */
+function yearEnd(d = new Date()) {
+  return (d.getMonth() === 11 && d.getDate() >= 15) || (d.getMonth() === 0 && d.getDate() <= 7)
+}
+
+/** Compartir «Tu lectura» como imagen: la semana, el mes o el año, con los diseños de las citas. */
 export function StatsShare({ data, onClose }: { data: StatsSummary; onClose(): void }) {
-  const [kind, setKind] = useState<'semana' | 'mes'>('semana')
+  const [kind, setKind] = useState<ShareStats['kind']>(yearEnd() ? 'año' : 'semana')
   const settings = useReaderSettings()
   const theme = effectiveTheme(settings)
   const { fontId, dailyGoal } = effectiveSettings(settings)
@@ -23,7 +28,7 @@ export function StatsShare({ data, onClose }: { data: StatsSummary; onClose(): v
   return (
     <ShareShell
       title="Compartir tu lectura"
-      fileName={`mitzi-${kind === 'semana' ? 'mi-semana' : 'mi-mes'}.png`}
+      fileName={`mitzi-mi-${kind === 'año' ? 'ano' : kind}.png`}
       theme={theme}
       palette={palette}
       hasCover={!!top?.hasCover}
@@ -60,6 +65,9 @@ export function StatsShare({ data, onClose }: { data: StatsSummary; onClose(): v
         </button>
         <button data-on={kind === 'mes'} onClick={() => setKind('mes')}>
           Mi mes
+        </button>
+        <button data-on={kind === 'año'} onClick={() => setKind('año')}>
+          Mi año
         </button>
       </div>
     </ShareShell>
