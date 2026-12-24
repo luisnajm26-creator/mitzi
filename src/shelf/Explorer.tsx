@@ -8,6 +8,7 @@ import { handleBack, useBackHandler } from '../app/back'
 import { isDark, mix } from '../lib/color'
 import { Icon } from '../ui/Icon'
 import { Picker } from '../ui/Picker'
+import { flyCover } from './flyCover'
 import './explorer.css'
 
 /** Un solo observador para todas las portadas: se cargan cuando entran en pantalla. */
@@ -74,7 +75,15 @@ const Tile = memo(function Tile({ book, fraction, showVolume, onPick }: { book: 
   const ref = useRef<HTMLButtonElement>(null)
   const url = useCoverUrl(book, ref)
   return (
-    <button ref={ref} className="tile" onClick={() => onPick(book.id)} title={book.title}>
+    <button
+      ref={ref}
+      className="tile"
+      onClick={() => {
+        flyCover(ref.current?.querySelector<HTMLElement>('.tile-cover'))
+        onPick(book.id)
+      }}
+      title={book.title}
+    >
       <span className="tile-cover" style={{ background: book.palette.dark }}>
         {url ? <img src={url} alt="" draggable={false} /> : !book.hasCover && <GeneratedCover book={book} />}
         {showVolume && book.seriesIndex !== undefined && <span className="tile-volume">{book.seriesIndex}</span>}
