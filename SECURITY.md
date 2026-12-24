@@ -6,7 +6,7 @@ Si encuentras una falla de seguridad en Mitzi, por favor **no abras un issue pú
 
 ## Cómo se protege Mitzi
 
-**Los libros no ejecutan código.** Un EPUB puede traer JavaScript; Mitzi no lo deja correr. La app tiene una política de seguridad de contenido (`shared/csp.ts`) que solo permite el código de la propia app, y los capítulos la heredan. Así, un libro bajado de cualquier lado no puede leer tus notas ni mandar datos a ningún sitio.
+**Los libros no ejecutan código.** Un EPUB puede traer JavaScript; Mitzi no lo deja correr. La app tiene una política de seguridad de contenido (`shared/csp.ts`) que solo permite el código de la propia app, y los capítulos la heredan. Así, un libro bajado de cualquier lado no puede leer tus notas ni mandar datos a ningún sitio. La app solo se conecta a internet para tres cosas, y la política lo limita a esas direcciones: buscar actualizaciones (GitHub), el catálogo de libros gratis (Project Gutenberg) y descargar las voces neuronales que elijas (Hugging Face). De ahí solo llegan datos (el catálogo, imágenes, un EPUB o un modelo de voz), nunca código: el motor de las voces viene dentro de la app.
 
 **La sincronización entre tus equipos va cifrada.**
 - Todo lo que viaja por tu Wi-Fi va cifrado con AES-256-GCM: quien lo capture no puede leerlo ni modificarlo sin que se note.

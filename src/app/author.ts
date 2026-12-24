@@ -37,5 +37,10 @@ export const CREDITS: { name: string; what: string; license: string; url: string
   { name: 'qrcode-generator', what: 'Dibujar el código para sincronizar', license: 'MIT', url: 'https://github.com/kazuhikoarase/qrcode-generator' },
   { name: 'Kenney · RPG Audio', what: 'Sonido de hoja al pasar página', license: 'CC0', url: 'https://kenney.nl/assets/rpg-audio' },
   { name: 'hyphen', what: 'Separación silábica (patrones de hyph-utf8)', license: 'ISC', url: 'https://github.com/ytiurin/hyphen' },
+  { name: 'Piper', what: 'Voces neuronales', license: 'MIT', url: 'https://github.com/rhasspy/piper' },
+  { name: 'espeak-ng', what: 'Del texto a fonemas para las voces neuronales', license: 'GPL-3.0', url: 'https://github.com/espeak-ng/espeak-ng' },
+  { name: 'ONNX Runtime Web', what: 'Motor de las voces neuronales', license: 'MIT', url: 'https://onnxruntime.ai' },
+  { name: 'Voces de Piper', what: 'Claude, Ald, Davefx, Sharvard, Alba y LJ (se descargan aparte)', license: 'CC0 · CC BY · Apache-2.0', url: 'https://huggingface.co/rhasspy/piper-voices' },
+  { name: 'Project Gutenberg', what: 'Catálogo de libros gratis', license: 'Dominio público', url: 'https://www.gutenberg.org' },
   { name: 'Literata, Merriweather, Nunito, Atkinson Hyperlegible, OpenDyslexic', what: 'Fuentes', license: 'OFL-1.1', url: 'https://fontsource.org' },
 ]

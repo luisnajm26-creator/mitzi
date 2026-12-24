@@ -10,7 +10,7 @@ Lector de libros electrónicos y cómics para **Android**, **Windows** y **Ubunt
 
 [![Última versión](https://img.shields.io/github/v/release/luisnajm26-creator/mitzi?style=flat-square&label=versi%C3%B3n&color=c9b6ff&labelColor=15111f)](https://github.com/luisnajm26-creator/mitzi/releases/latest)
 [![Descargas](https://img.shields.io/github/downloads/luisnajm26-creator/mitzi/total?style=flat-square&label=descargas&color=c9b6ff&labelColor=15111f)](https://github.com/luisnajm26-creator/mitzi/releases)
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-c9b6ff?style=flat-square&labelColor=15111f)](LICENSE)
+[![Licencia GPL 3](https://img.shields.io/badge/licencia-GPL%203-c9b6ff?style=flat-square&labelColor=15111f)](LICENSE)
 [![Android, Windows y Ubuntu](https://img.shields.io/badge/Android%20%C2%B7%20Windows%20%C2%B7%20Ubuntu-sin%20Google-c9b6ff?style=flat-square&labelColor=15111f)](#descargar)
 
 <a href="https://github.com/luisnajm26-creator/mitzi/releases/latest"><img src="https://img.shields.io/badge/Descargar_para-Android-3ddc84?style=for-the-badge&logo=android&logoColor=white&labelColor=15111f" alt="Descargar para Android" /></a>
@@ -184,12 +184,14 @@ Hola, soy **Luis A.** Hice Mitzi por puro gusto personal, a raíz de mi afición
 - [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0) y [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT): leer y dibujar el código para sincronizar
 - [RPG Audio de Kenney](https://kenney.nl/assets/rpg-audio) (CC0): sonido de hoja al pasar página
 - Tipografías Literata, Merriweather, Atkinson Hyperlegible Next, Nunito y OpenDyslexic (SIL Open Font License) vía [Fontsource](https://fontsource.org)
+- [Piper](https://github.com/rhasspy/piper) (MIT), [espeak-ng](https://github.com/espeak-ng/espeak-ng) (GPL 3) y [ONNX Runtime](https://onnxruntime.ai) (MIT): voces neuronales. Las voces se descargan aparte; cada una trae su licencia (CC0, CC BY, Apache 2.0 o dominio público)
+- [Project Gutenberg](https://www.gutenberg.org): catálogo de libros gratis de dominio público
 
 </details>
 
 ## Licencia
 
-[MIT](LICENSE): puedes usar, copiar, modificar y distribuir Mitzi libremente. Si haces tu propia versión, usa otro nombre y otro ícono para que nadie la confunda con esta.
+[GPL 3 o posterior](LICENSE): puedes usar, copiar, modificar y distribuir Mitzi libremente; si compartes una versión modificada, también tiene que ser libre y con su código. Mitzi pasó de MIT a GPL en la versión 0.4 para incluir las voces neuronales (espeak-ng es GPL); las versiones hasta la 0.3.3 siguen siendo MIT. Si haces tu propia versión, usa otro nombre y otro ícono para que nadie la confunda con esta.
 
 ---
 

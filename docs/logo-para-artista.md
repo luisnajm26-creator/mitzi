@@ -28,4 +28,4 @@ El ícono actual (libro con audífonos sobre la cama, de noche) está hecho en d
 3. `npx electron scripts/generar-iconos.mjs` arma con las dos el ícono completo (`public/icon.svg`) y genera los PNG de Android y Windows
 4. `npm run android` y `npm run instalador` para verlo en el teléfono y en la PC
 
-**Licencia:** el código de Mitzi es MIT. Acordar con el artista que el logo se pueda usar en el proyecto (y en sus copias) dándole crédito; el crédito va en `src/app/author.ts` (lista `CREDITS`) y en el README.
+**Licencia:** el código de Mitzi es GPL 3 o posterior (MIT hasta la 0.3.3); el logo puede tener su propia licencia. Acordar con el artista que el logo se pueda usar en el proyecto (y en sus copias) dándole crédito; el crédito va en `src/app/author.ts` (lista `CREDITS`) y en el README.

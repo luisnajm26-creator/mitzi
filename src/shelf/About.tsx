@@ -107,7 +107,7 @@ export function AboutContent() {
 
       <details className="about-credits">
         <summary>Créditos y licencias</summary>
-        <p className="sheet-note">Mitzi es software libre con licencia MIT y usa estas piezas de código abierto:</p>
+        <p className="sheet-note">Mitzi es software libre con licencia GPL 3 (o posterior) y usa estas piezas de código abierto:</p>
         <ul>
           {CREDITS.map(c => (
             <li key={c.name}>
