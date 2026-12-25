@@ -1,6 +1,7 @@
 import { TextToSpeech } from '@capacitor-community/text-to-speech'
 import { platform } from '../../platform'
 import { NEURAL_PREFIX, NeuralSpeech } from './neural'
+import { playBlob } from './play'
 
 export interface SpeechVoice {
   id: string
@@ -146,8 +147,7 @@ export async function serverVoices(config: VoiceServerConfig): Promise<SpeechVoi
 }
 
 class ServerSpeech {
-  #audio: HTMLAudioElement | null = null
-  #finish: (() => void) | null = null
+  #playing: ReturnType<typeof playBlob> | null = null
   #request: AbortController | null = null
   /** Audio de la oración siguiente, pedido mientras suena la actual */
   #pre: { key: string; blob: Promise<Blob | null> } | null = null
@@ -182,31 +182,21 @@ class ServerSpeech {
       if (!blob) return false
       // así no hay silencio entre oraciones: el servidor genera la siguiente mientras suena esta
       if (next) this.#pre = { key: key(next), blob: this.#fetch(config, next, voice, rate, request.signal).catch(() => null) }
-      const url = URL.createObjectURL(blob)
-      await new Promise<void>(resolve => {
-        const audio = new Audio(url)
-        this.#audio = audio
-        this.#finish = resolve
-        audio.onended = () => resolve()
-        audio.onerror = () => resolve()
-        audio.play().catch(() => resolve())
-      })
-      URL.revokeObjectURL(url)
+      // la velocidad ya la aplicó el servidor
+      const playing = (this.#playing = playBlob(blob))
+      await playing.done
+      if (this.#playing === playing) this.#playing = null
       return true
     } catch {
       // pausado a mitad de la petición: no hay que leerla con otra voz
       return request.signal.aborted
-    } finally {
-      this.#audio = null
-      this.#finish = null
     }
   }
 
   stop() {
     this.#pre = null
     this.#request?.abort()
-    this.#audio?.pause()
-    this.#finish?.()
+    this.#playing?.stop()
   }
 }
 

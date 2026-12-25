@@ -47,8 +47,16 @@ export async function installUpdate(info: UpdateInfo, onProgress: (fraction: num
   const res = await net.fetch(info.url)
   if (!res.ok || !res.body) throw new Error(`No se pudo descargar la actualización (${res.status}).`)
   const total = Number(res.headers.get('content-length')) || 0
-  const dir = path.join(os.tmpdir(), 'mitzi-actualizacion')
-  fs.mkdirSync(dir, { recursive: true })
+  // carpeta nueva con nombre al azar y solo para este usuario: en Linux /tmp lo comparten todas
+  // las cuentas, y otra podría cambiar el paquete entre la comprobación y la instalación
+  // (las de actualizaciones anteriores se borran; las de otra cuenta no se pueden, y se dejan)
+  for (const old of fs.readdirSync(os.tmpdir()).filter(n => n.startsWith('mitzi-actualizacion')))
+    try {
+      fs.rmSync(path.join(os.tmpdir(), old), { recursive: true, force: true })
+    } catch {
+      // es de otra cuenta, o un instalador anterior sigue abierto
+    }
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mitzi-actualizacion-'))
   const file = path.join(dir, info.name)
   const out = fs.createWriteStream(file)
   const hash = crypto.createHash('sha256')

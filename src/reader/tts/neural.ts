@@ -1,5 +1,6 @@
 import ortWasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import type { SpeakOptions, SpeechVoice } from './backends'
+import { playBlob } from './play'
 
 /**
  * Voces neuronales dentro de Mitzi, sin servidor: Piper (modelos VITS) corre en la página con
@@ -105,9 +106,10 @@ export class NeuralSpeech {
   /** una sola síntesis a la vez: el motor no acepta dos juntas */
   #queue: Promise<unknown> = Promise.resolve()
   #pre: { key: string; blob: Promise<Blob | null> } | null = null
-  #audio: HTMLAudioElement | null = null
-  #finish: (() => void) | null = null
+  #playing: ReturnType<typeof playBlob> | null = null
   #token = 0
+  /** cambia solo al pausar: lo que quedó en la fila de antes ya no se genera */
+  #generation = 0
 
   async voices(): Promise<SpeechVoice[]> {
     const stored = new Set(await storedVoices())
@@ -115,7 +117,10 @@ export class NeuralSpeech {
   }
 
   #synth(voiceId: string, text: string): Promise<Blob | null> {
+    const generation = this.#generation
     const run = this.#queue.then(async () => {
+      // se pausó: esta oración ya no se va a oír (en el teléfono, generarla retrasaría la siguiente)
+      if (generation !== this.#generation) return null
       if (this.#voiceId !== voiceId || !this.#session) {
         const { TtsSession } = await piper()
         // la librería guarda una sola sesión y no cambia de voz sola: se descarta para crear otra
@@ -146,29 +151,16 @@ export class NeuralSpeech {
     if (!blob) return false
     // así no hay silencio entre oraciones: la siguiente se genera mientras suena esta
     if (next) this.#pre = { key: id + next, blob: this.#synth(id, next) }
-    const url = URL.createObjectURL(blob)
-    try {
-      await new Promise<void>(resolve => {
-        const audio = new Audio(url)
-        audio.playbackRate = rate
-        this.#audio = audio
-        this.#finish = resolve
-        audio.onended = () => resolve()
-        audio.onerror = () => resolve()
-        audio.play().catch(() => resolve())
-      })
-    } finally {
-      URL.revokeObjectURL(url)
-      this.#audio = null
-      this.#finish = null
-    }
+    const playing = (this.#playing = playBlob(blob, rate))
+    await playing.done
+    if (this.#playing === playing) this.#playing = null
     return true
   }
 
   stop() {
     this.#token++
+    this.#generation++
     this.#pre = null
-    this.#audio?.pause()
-    this.#finish?.()
+    this.#playing?.stop()
   }
 }

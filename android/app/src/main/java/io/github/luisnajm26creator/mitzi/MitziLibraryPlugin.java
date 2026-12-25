@@ -945,7 +945,13 @@ public class MitziLibraryPlugin extends Plugin {
                 // con llave del autor en la app, las huellas tienen que venir firmadas por él
                 if (!UpdateKey.PUBLIC_KEY.isEmpty()) {
                     String sigUrl = sumsUrl + ".sig";
-                    if (!isReleaseFile(sigUrl, "SHA256SUMS.txt.sig") || !signatureOk(sums, new String(readBytes(sigUrl), StandardCharsets.UTF_8).trim()))
+                    String sig = "";
+                    try {
+                        sig = new String(readBytes(sigUrl), StandardCharsets.UTF_8).trim();
+                    } catch (Exception e) {
+                        // sin archivo de firma (404): cuenta como firma inválida, con el mismo aviso
+                    }
+                    if (!isReleaseFile(sigUrl, "SHA256SUMS.txt.sig") || !signatureOk(sums, sig))
                         throw new Exception("La versión no trae una firma válida del autor: no se instaló");
                 }
                 String expected = null;
@@ -963,6 +969,9 @@ public class MitziLibraryPlugin extends Plugin {
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
                 HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
                 con.setInstanceFollowRedirects(true);
+                // sin límite, si se cae el Wi-Fi a mitad la descarga esperaría para siempre
+                con.setConnectTimeout(15000);
+                con.setReadTimeout(30000);
                 long total = con.getContentLengthLong();
                 long received = 0;
                 long lastNotice = 0;
@@ -1062,6 +1071,8 @@ public class MitziLibraryPlugin extends Plugin {
     private static byte[] readBytes(String address) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(address).openConnection();
         con.setInstanceFollowRedirects(true);
+        con.setConnectTimeout(15000);
+        con.setReadTimeout(30000);
         try (InputStream in = con.getInputStream()) {
             java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
             byte[] buffer = new byte[8192];

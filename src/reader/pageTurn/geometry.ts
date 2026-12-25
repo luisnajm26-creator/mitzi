@@ -132,6 +132,3 @@ export function computeFold(corner: Pt, target: Pt, w: number, h: number): Fold 
 }
 
 export const toCssMatrix = (m: Mat) => `matrix(${m.a}, ${m.b}, ${m.c}, ${m.d}, ${m.e}, ${m.f})`
-
-export const toCssPolygon = (poly: Poly) =>
-  poly.length < 3 ? 'polygon(0 0, 0 0, 0 0)' : `polygon(${poly.map(p => `${p.x.toFixed(2)}px ${p.y.toFixed(2)}px`).join(', ')})`
